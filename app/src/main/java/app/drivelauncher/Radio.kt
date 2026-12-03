@@ -88,11 +88,17 @@ object Radio {
 
     private val presetCount = 6
 
+    /** Stored JSON root; a blank or broken value starts over empty. */
+    private fun presetsRoot(): JSONObject {
+        val s = Prefs.gs("radioPresets", "{}")
+        return if (s.isBlank()) JSONObject() else JSONObject(s)
+    }
+
     /** Presets of one band, index 0..5, null = empty slot. Stored as JSON in Prefs. */
     fun presets(b: Band): Array<Preset?> {
         val arr = arrayOfNulls<Preset>(presetCount)
         try {
-            val list = JSONObject(Prefs.gs("radioPresets", "{}")).optJSONArray(if (b == Band.FM) "fm" else "am") ?: JSONArray()
+            val list = presetsRoot().optJSONArray(if (b == Band.FM) "fm" else "am") ?: JSONArray()
             for (i in 0 until minOf(presetCount, list.length())) {
                 val o = list.optJSONObject(i) ?: continue
                 arr[i] = Preset(o.optInt("f"), o.optString("n"))
@@ -103,7 +109,7 @@ object Radio {
 
     fun savePreset(b: Band, index: Int, p: Preset?) {
         try {
-            val root = JSONObject(Prefs.gs("radioPresets", "{}"))
+            val root = presetsRoot()
             val key = if (b == Band.FM) "fm" else "am"
             val list = root.optJSONArray(key) ?: JSONArray().also { root.put(key, it) }
             while (list.length() < presetCount) list.put(JSONObject.NULL)
