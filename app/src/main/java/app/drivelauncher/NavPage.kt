@@ -190,8 +190,13 @@ class NavPage(private val a: MainActivity, private val portrait: Boolean) {
         for (p in Places.saved()) {
             if (!p.isSet) { row(Places.icon(p.icon), p.name, "Not set — tap to add") { Places.edit(a, p, null) }; continue }
             row(Places.icon(p.icon), p.name, if (p.hasSpot) away(p.lat, p.lon) else p.query) {
-                if (p.hasSpot) choose(Dest(p.name, p.query, p.lat, p.lon)) else runSearch(p.query, pickFirst = true)
+                if (p.hasSpot) choose(Dest(p.name, p.query, p.lat, p.lon)) else runSearch(p.query, pickFirst = true, forPlace = p)
             }
+        }
+        val rec = Recents.list(Prefs.recents).take(5)
+        if (rec.isNotEmpty()) {
+            header("Recent")
+            for (d in rec) row(Ic.PIN, d.name, listOf(away(d.lat, d.lon), d.detail).filter { it.isNotEmpty() }.joinToString(" · ")) { choose(d) }
         }
         header("Nearby")
         for (p in Places.NEARBY) row(Places.icon(p.icon), p.name, "Search near you") { runSearch(p.query) }
@@ -211,7 +216,11 @@ class NavPage(private val a: MainActivity, private val portrait: Boolean) {
 
     fun searchFor(q: String) { search.setText(q); runSearch(q) }
 
-    private fun runSearch(q: String, pickFirst: Boolean = false) {
+    /** Saved places with a known spot: searchable without internet. */
+    private fun savedSpots(): List<Dest> =
+        Places.saved().filter { it.hasSpot }.map { Dest(it.name, it.query, it.lat, it.lon) }
+
+    private fun runSearch(q: String, pickFirst: Boolean = false, forPlace: Place? = null) {
         val text = q.trim()
         if (text.isEmpty() || busy) return
         hideKeyboard()
@@ -226,9 +235,25 @@ class NavPage(private val a: MainActivity, private val portrait: Boolean) {
                 list.removeAllViews()
                 val hits = res.getOrNull()
                 when {
-                    hits == null -> { header("Search needs internet"); row(Ic.CLOSE, "Couldn't search", res.exceptionOrNull()?.message ?: "") { showPlaces() } }
+                    hits == null -> {
+                        // no internet: search saved places and recent destinations on the unit instead
+                        val off = OfflineSearch.search(text, savedSpots(), Recents.list(Prefs.recents), Gps.lat, Gps.lon)
+                        if (off.isNotEmpty()) {
+                            header("Saved and recent places (no internet)")
+                            for (h in off) row(Ic.PIN, h.name, listOf(away(h.lat, h.lon), h.detail).filter { it.isNotEmpty() }.joinToString(" · ")) { choose(h) }
+                            row(Ic.BACK, "Back to your places", "") { showPlaces() }
+                        } else {
+                            header("Search needs internet")
+                            row(Ic.CLOSE, "Couldn't search", res.exceptionOrNull()?.message ?: "") { showPlaces() }
+                        }
+                    }
                     hits.isEmpty() -> { header("Nothing found for “$text”"); row(Ic.BACK, "Back", "") { showPlaces() } }
-                    pickFirst -> choose(hits[0])
+                    pickFirst -> {
+                        val h = hits[0]
+                        // remember where this saved place is, so it works without internet next time
+                        forPlace?.let { Places.setSpot(it, h.lat, h.lon) }
+                        choose(h)
+                    }
                     else -> {
                         header("Results")
                         for (h in hits) row(Ic.PIN, h.name, listOf(away(h.lat, h.lon), h.detail).filter { it.isNotEmpty() }.joinToString(" · ")) { choose(h) }

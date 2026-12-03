@@ -57,6 +57,19 @@ object Places {
         Prefs.places = a.toString()
     }
 
+    /**
+     * Remember where a saved place turned out to be, so it also works without internet next time.
+     * Does nothing when the place already has a spot or is not in the list.
+     */
+    fun setSpot(p: Place, lat: Double, lon: Double) {
+        val list = saved()
+        val i = list.indexOfFirst { it.icon == p.icon && it.name == p.name }
+        if (i < 0 || list[i].hasSpot) return
+        val cur = list[i]
+        list[i] = Place(cur.name, cur.query, lat, lon, cur.icon)
+        save(list)
+    }
+
     /** Which navigation app to use: the owner's choice, else Google Maps, else Waze, else any maps app. */
     private fun navPkg(a: MainActivity): String? = when (Prefs.navApp) {
         "maps" -> "com.google.android.apps.maps".takeIf { Apps.canLaunch(a, it) }
@@ -121,7 +134,12 @@ object Places {
                     android.widget.Toast.makeText(a, "No GPS position yet — type an address instead", android.widget.Toast.LENGTH_LONG).show()
                     return@setPositiveButton
                 }
-                val np = Place(n, if (spot) "" else q, if (spot) Gps.lat else Double.NaN, if (spot) Gps.lon else Double.NaN, p?.icon ?: "star")
+                // keep the known spot when the address did not change, so the place still works without internet
+                val np = when {
+                    spot -> Place(n, "", Gps.lat, Gps.lon, p?.icon ?: "star")
+                    p != null && p.hasSpot && q == p.query -> Place(n, q, p.lat, p.lon, p.icon)
+                    else -> Place(n, q, Double.NaN, Double.NaN, p?.icon ?: "star")
+                }
                 if (!np.isSet && !fixed) return@setPositiveButton
                 if (idx != null) list[idx] = np else list.add(np)
                 save(list); a.rebuild()

@@ -52,6 +52,8 @@ object Prefs {
     var tankL: Int get() = gi("tankL", 70); set(v) = si("tankL", v)
     /** Saved destinations (JSON, see [Places]). */
     var places: String get() = gs("places", ""); set(v) = ss("places", v)
+    /** Recent destinations, newest first (JSON, see [Recents]). Used for offline search. */
+    var recents: String get() = gs("recents", "[]"); set(v) = ss("recents", v)
     /** auto | maps | waze */
     var navApp: String get() = gs("navApp", "auto"); set(v) = ss("navApp", v)
     /** Paint colour of the car picture (see [CarArt.COLORS]). */

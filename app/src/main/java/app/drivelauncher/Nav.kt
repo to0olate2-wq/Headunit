@@ -413,6 +413,7 @@ object Guide {
         dest = d; route = r; active = true
         seg = 0; done = 0.0; next = 0; offCount = 0; said.clear(); arrivedAt = 0L
         status = if (r.source == "offline") "Rough route from the offline map" else ""
+        Prefs.recents = Recents.add(Prefs.recents, d, System.currentTimeMillis())
         Diag.log("nav: start to ${d.name}, ${fmt("%.1f", r.meters / 1000)} km (${r.source})")
         update(Gps.lat, Gps.lon, Gps.speedKmh)
         first()
