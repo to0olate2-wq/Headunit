@@ -642,6 +642,17 @@ open class MainActivity : Activity() {
         }
     }
 
+    /** Pick a prebuilt offline search index (poi.db from tools/build-poi-index.py), e.g. from a USB stick. */
+    fun pickPoiImport() {
+        try {
+            @Suppress("DEPRECATION")
+            startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                .putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/octet-stream", "application/x-sqlite3", "application/vnd.sqlite3")), REQ_POI)
+        } catch (_: Exception) {
+            Toast.makeText(this, "No file app found on this unit to choose the file", Toast.LENGTH_LONG).show()
+        }
+    }
+
     private fun restoreFrom(uri: Uri) {
         confirm("Restore this backup?", "Your current settings, home pages, trips, fuel and service logs are replaced by the backup's. The launcher restarts.") {
             try {
@@ -712,6 +723,13 @@ open class MainActivity : Activity() {
             REQ_RESTORE -> {
                 val uri = data?.data
                 if (resultCode == RESULT_OK && uri != null) restoreFrom(uri)
+            }
+            REQ_POI -> {
+                val uri = data?.data
+                if (resultCode == RESULT_OK && uri != null) Thread {
+                    val msg = try { PoiSearch.import(this, uri) } catch (e: Exception) { "Couldn't use that file: ${e.message}" }
+                    runOnUiThread { Toast.makeText(this, msg, Toast.LENGTH_LONG).show() }
+                }.start()
             }
             REQ_CONTACT -> {
                 if (resultCode == RESULT_OK) data?.data?.let { PhoneHub.onPicked(this, it) }
@@ -1028,6 +1046,7 @@ open class MainActivity : Activity() {
         const val REQ_PHONE = 17
         const val REQ_CONTACT = 18
         const val REQ_RESTORE = 19
+        const val REQ_POI = 23
         const val REQ_HOME = 21
         const val REQ_BACKUP = 20
     }

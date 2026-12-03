@@ -230,17 +230,25 @@ class NavPage(private val a: MainActivity, private val portrait: Boolean) {
         val la = Gps.lat; val lo = Gps.lon
         Thread {
             val res = try { Result.success(NavNet.search(text, la, lo)) } catch (e: Exception) { Result.failure(e) }
+            // no internet: the prebuilt index on the unit can still find any street or place
+            val poi = if (res.isFailure) try { PoiSearch.search(a, text, la, lo) } catch (e: Exception) { Diag.log("poi: ${e.message}"); emptyList() } else emptyList()
             a.runOnUiThread {
                 busy = false
                 list.removeAllViews()
                 val hits = res.getOrNull()
                 when {
                     hits == null -> {
-                        // no internet: search saved places and recent destinations on the unit instead
+                        // no internet: saved places and recent destinations, then the offline search index
                         val off = OfflineSearch.search(text, savedSpots(), Recents.list(Prefs.recents), Gps.lat, Gps.lon)
-                        if (off.isNotEmpty()) {
-                            header("Saved and recent places (no internet)")
-                            for (h in off) row(Ic.PIN, h.name, listOf(away(h.lat, h.lon), h.detail).filter { it.isNotEmpty() }.joinToString(" · ")) { choose(h) }
+                        if (off.isNotEmpty() || poi.isNotEmpty()) {
+                            if (off.isNotEmpty()) {
+                                header("Saved and recent places (no internet)")
+                                for (h in off) row(Ic.PIN, h.name, listOf(away(h.lat, h.lon), h.detail).filter { it.isNotEmpty() }.joinToString(" · ")) { choose(h) }
+                            }
+                            if (poi.isNotEmpty()) {
+                                header("On the offline map (no internet)")
+                                for (h in poi) row(Ic.PIN, h.name, listOf(away(h.lat, h.lon), h.detail).filter { it.isNotEmpty() }.joinToString(" · ")) { choose(h) }
+                            }
                             row(Ic.BACK, "Back to your places", "") { showPlaces() }
                         } else {
                             header("Search needs internet")
@@ -358,18 +366,23 @@ class NavPage(private val a: MainActivity, private val portrait: Boolean) {
             val prog = OfflineMaps.progress(a)
             val items = ArrayList<Pair<String, () -> Unit>>()
             items.add("Download a map…" to { pickMap(a, "") })
+            items.add("Import search index…" to { a.pickPoiImport() })
             for (f in files) items.add("Delete ${f.name.removeSuffix(".map")} (${OfflineMaps.sizeText(f)})" to {
                 a.confirm("Delete this map?", f.name) { OfflineMaps.delete(a, f); a.rebuild() }
             })
             val msg = buildString {
                 append(if (files.isEmpty()) "No maps downloaded yet." else "Downloaded: " + files.joinToString { it.name.removeSuffix(".map") })
                 if (prog.isNotEmpty()) append("\nDownloading: " + prog.joinToString("; "))
+                val poi = PoiSearch.info(a)
+                append(if (poi.isEmpty()) "\nNo search index yet: finding any street or place without internet needs poi.db (see tools/build-poi-index.py)."
+                else "\nSearch index: $poi")
                 append("\nMaps are from OpenStreetMap (free). Big files: use Wi-Fi.")
             }
             a.dialog().setTitle("Offline maps").setMessage(msg).setPositiveButton("Close", null)
                 .setNegativeButton(items[0].first) { _, _ -> items[0].second() }
-                .apply { if (items.size > 1) setNeutralButton("Delete…") { _, _ ->
-                    a.dialog().setTitle("Delete a map").setItems(items.drop(1).map { it.first }.toTypedArray()) { _, i -> items[i + 1].second() }.show()
+                .setNeutralButton("Import index…") { _, _ -> items[1].second() }
+                .apply { if (items.size > 2) setNeutralButton("More…") { _, _ ->
+                    a.dialog().setTitle("Offline maps").setItems(items.drop(1).map { it.first }.toTypedArray()) { _, i -> items[i + 1].second() }.show()
                 } }
                 .show()
         }
