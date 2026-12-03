@@ -119,6 +119,7 @@ open class MainActivity : Activity() {
         TileMapView.prune(this)
         OfflineMaps.load(this)
         if (!dashMode && intent?.getStringExtra("page") == "nav") page = Page.NAV
+        if (!dashMode && savedInstanceState == null) pendingShare = sharedText(intent)
         root = object : FrameLayout(this) {
             override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
                 super.onSizeChanged(w, h, oldw, oldh)
@@ -190,6 +191,7 @@ open class MainActivity : Activity() {
         }
         if (!dashMode) bannerBox?.let { root.addView(it, flp(MATCH, WRAP, Gravity.TOP or Gravity.CENTER_HORIZONTAL)) }
         show(page)
+        runPendingShare()
         Diag.log("layout ${w}x$h scale ${fmt("%.2f", S.u)} ${if (portrait) "portrait" else "landscape"}, ${pages.size} home pages")
     }
 
@@ -414,8 +416,51 @@ open class MainActivity : Activity() {
         super.onNewIntent(intent)
         if (!dashMode) {
             saver?.visibility = View.GONE
-            if (intent?.getStringExtra("page") == "nav") show(Page.NAV) else showHome(0)
+            val shared = sharedText(intent)
+            if (shared != null) { pendingShare = shared; runPendingShare() }
+            else if (intent?.getStringExtra("page") == "nav") show(Page.NAV) else showHome(0)
         }
+    }
+
+    // ---- places shared from the phone (Google / Apple Maps link, or text that has one)
+
+    /** Link or text another app handed us (VIEW / SEND), if any. */
+    private fun sharedText(i: Intent?): String? =
+        ShareLink.textOf(i?.action, i?.dataString, i?.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString())
+
+    private var pendingShare: String? = null
+
+    /** Waits until the screens are built (the first start builds them a moment after onCreate). */
+    private fun runPendingShare() {
+        val t = pendingShare ?: return
+        if (nav == null) return
+        pendingShare = null
+        openShared(t)
+    }
+
+    /** Work out the place off the main thread, then open the route preview, or say why not. */
+    private fun openShared(text: String) {
+        Toast.makeText(this, "Opening the shared place…", Toast.LENGTH_SHORT).show()
+        Diag.log("share: opening a shared link")
+        val la = Gps.lat; val lo = Gps.lon
+        Thread {
+            val r = try {
+                ShareLink.resolve(text, { ShareLink.fetch(it, TileMapView.UA) }, { q, a, b -> NavNet.search(q, a, b) }, la, lo)
+            } catch (e: Exception) {
+                ShareLink.Result(null, "Couldn't open that link: ${e.message ?: e.javaClass.simpleName}")
+            }
+            runOnUiThread {
+                val d = r.dest
+                if (d == null) {
+                    Diag.log("share: ${r.error}")
+                    Toast.makeText(this, r.error, Toast.LENGTH_LONG).show()
+                } else {
+                    Diag.log("share: ${d.name} (${fmt("%.5f", d.lat)}, ${fmt("%.5f", d.lon)})")
+                    if (Guide.active) { Guide.stop(); Toast.makeText(this, "Previous route stopped", Toast.LENGTH_SHORT).show() }
+                    showNav(d)
+                }
+            }
+        }.start()
     }
 
     @Deprecated("Deprecated in Java")
