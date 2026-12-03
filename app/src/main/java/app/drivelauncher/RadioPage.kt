@@ -12,10 +12,10 @@ import android.widget.TextView
 class RadioPage(private val a: MainActivity, portrait: Boolean) {
     val view = a.vbox(16f)
 
-    private val freq: TextView = a.label(120f, C.TEXT, F.display).tnum()
-    private val unit: TextView = a.label(22f, C.MUTED, F.semibold)
-    private val ps: TextView = a.label(26f, C.TEXT3, F.semibold)
-    private val rt: TextView = a.label(15f, C.MUTED, F.regular, lines = 2).apply { setLineSpacing(0f, 1.2f) }
+    private val freq: TextView = a.label(80f, C.TEXT, F.display).tnum()
+    private val unit: TextView = a.label(20f, C.MUTED, F.semibold)
+    private val ps: TextView = a.label(20f, C.TEXT3, F.semibold)
+    private val rt: TextView = a.label(13f, C.MUTED, F.regular, lines = 2).apply { setLineSpacing(0f, 1.2f) }
     private val state: TextView = a.pill()
     private val fmBtn: TextView
     private val amBtn: TextView
@@ -53,7 +53,7 @@ class RadioPage(private val a: MainActivity, portrait: Boolean) {
     }
 
     init {
-        view.pad(if (portrait) 20f else 32f, 20f, if (portrait) 20f else 32f, 20f)
+        view.pad(if (portrait) 20f else 32f, if (portrait) 20f else 10f, if (portrait) 20f else 32f, if (portrait) 20f else 10f)
 
         // header
         val head = a.hbox(14f)
@@ -66,7 +66,7 @@ class RadioPage(private val a: MainActivity, portrait: Boolean) {
         center.gravity = Gravity.CENTER_HORIZONTAL
         val frow = a.hbox(10f).apply { gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL }
         frow.addView(freq, lp(WRAP, WRAP))
-        frow.addView(unit, lp(WRAP, WRAP).apply { bottomMargin = S.i(22) })
+        frow.addView(unit, lp(WRAP, WRAP).apply { bottomMargin = S.i(12) })
         center.addView(frow, lp(WRAP, WRAP))
         center.addView(ps, lp(WRAP, WRAP))
         center.addView(rt, lp(MATCH, WRAP).apply { topMargin = S.i(4) })
@@ -78,8 +78,8 @@ class RadioPage(private val a: MainActivity, portrait: Boolean) {
         fmBtn.setOnClickListener { Radio.setBand(Radio.Band.FM); a.nudge() }
         amBtn.setOnClickListener { Radio.setBand(Radio.Band.AM); a.nudge() }
         val bands = a.hbox(8f)
-        bands.addView(fmBtn, lp(S.i(120), S.i(64)))
-        bands.addView(amBtn, lp(S.i(120), S.i(64)))
+        bands.addView(fmBtn, lp(S.i(120), S.i(56)))
+        bands.addView(amBtn, lp(S.i(120), S.i(56)))
         bar.addView(bands, lp(WRAP, WRAP))
         bar.addView(a.spacer(), lp(0, 1, 1f))
         powerBtn = big("On")
@@ -87,7 +87,7 @@ class RadioPage(private val a: MainActivity, portrait: Boolean) {
             if (Radio.powered) Radio.powerOff() else Radio.powerOn()
             a.nudge()
         }
-        bar.addView(powerBtn, lp(S.i(140), S.i(64)))
+        bar.addView(powerBtn, lp(S.i(140), S.i(56)))
         view.addView(bar, lp(MATCH, WRAP))
 
         // tuning controls
@@ -102,17 +102,17 @@ class RadioPage(private val a: MainActivity, portrait: Boolean) {
             contentDescription = "One step up"
         }
         val seekUp = big("Seek +").apply { setOnClickListener { Radio.seekUp(); a.nudge() } }
-        ctl.addView(seekDown, lp(0, S.i(72), 1.2f))
-        ctl.addView(stepDown, lp(0, S.i(72), 1f))
-        ctl.addView(stepUp, lp(0, S.i(72), 1f))
-        ctl.addView(seekUp, lp(0, S.i(72), 1.2f))
+        ctl.addView(seekDown, lp(0, S.i(64), 1.2f))
+        ctl.addView(stepDown, lp(0, S.i(64), 1f))
+        ctl.addView(stepUp, lp(0, S.i(64), 1f))
+        ctl.addView(seekUp, lp(0, S.i(64), 1.2f))
         view.addView(ctl, lp(MATCH, WRAP))
 
         // presets
         val grid = a.vbox(10f)
         for (r in 0..1) {
             val row = a.hbox(10f)
-            for (cix in 0..2) row.addView(presetTiles[r * 3 + cix], lp(0, S.i(72), 1f))
+            for (cix in 0..2) row.addView(presetTiles[r * 3 + cix], lp(0, S.i(64), 1f))
             grid.addView(row, lp(MATCH, WRAP))
         }
         view.addView(grid, lp(MATCH, WRAP).apply { topMargin = S.i(4) })
