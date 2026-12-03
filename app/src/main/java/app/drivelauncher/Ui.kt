@@ -62,6 +62,24 @@ object C {
         }
         FLOAT = CARD2
         when {
+            Skin.tesla && night -> {
+                BG = 0xFF0B0C0E.toInt(); CARD = 0xFF16181C.toInt(); CARD2 = 0xFF1E2126.toInt(); ROAD_BG = 0xFF101216.toInt()
+                BORDER = 0xFF26292F.toInt(); BORDER2 = 0xFF30343B.toInt(); TRACK = 0xFF2A2E35.toInt()
+                TEXT = 0xFFFFFFFF.toInt(); TEXT2 = 0xFFD6D9DD.toInt(); TEXT3 = 0xFFECEEF1.toInt(); MUTED = 0xFF8A8F98.toInt()
+                BLUE = 0xFF3E6AE1.toInt(); BLUE_TEXT = 0xFF7FA2F0.toInt(); BLUE_BG = 0xFF1B2A52.toInt()
+                WARN = 0xFFE82127.toInt(); AMBER_TEXT = 0xFFFFB877.toInt(); AMBER_BG = 0xFF33240F.toInt()
+                MAP_BG = 0xFF14161A.toInt(); ROAD = 0xFF121418.toInt(); ROAD_EDGE = 0xFF3A3F47.toInt(); HORIZON = 0xFF1C1F24.toInt()
+                ART_BG = 0xFF1C1F24.toInt(); SEP = 0xFF2A2E35.toInt(); FLOAT = 0xF216181C.toInt()
+            }
+            Skin.tesla -> {
+                BG = 0xFFF4F4F4.toInt(); CARD = 0xFFFFFFFF.toInt(); CARD2 = 0xFFEEEFF1.toInt(); ROAD_BG = 0xFFE9EBEE.toInt()
+                BORDER = 0xFFE2E4E8.toInt(); BORDER2 = 0xFFD4D7DC.toInt(); TRACK = 0xFFDEE1E6.toInt()
+                TEXT = 0xFF171A20.toInt(); TEXT2 = 0xFF393C41.toInt(); TEXT3 = 0xFF22252A.toInt(); MUTED = 0xFF5C5E62.toInt()
+                BLUE = 0xFF3E6AE1.toInt(); BLUE_TEXT = 0xFF2E56B8.toInt(); BLUE_BG = 0xFFDDE5FA.toInt()
+                WARN = 0xFFE82127.toInt(); AMBER_TEXT = 0xFF8A4A00.toInt(); AMBER_BG = 0xFFFCEAD3.toInt()
+                MAP_BG = 0xFFE7EAEE.toInt(); ROAD = 0xFFD0D5DB.toInt(); ROAD_EDGE = 0xFF9AA1AA.toInt(); HORIZON = 0xFFC9CED5.toInt()
+                ART_BG = 0xFFE4E7EB.toInt(); SEP = 0xFFC9CED5.toInt(); FLOAT = 0xF2FFFFFF.toInt()
+            }
             Skin.glass && night -> {
                 BG = 0xFF05070B.toInt(); CARD = 0x12FFFFFF; CARD2 = 0x17FFFFFF; ROAD_BG = 0x10FFFFFF
                 BORDER = 0x1AFFFFFF; BORDER2 = 0x26FFFFFF; TRACK = 0x24FFFFFF
@@ -203,6 +221,9 @@ object F {
                 semibold = f("Outfit-Medium", semibold); bold = f("Outfit-SemiBold", bold)
                 numeric = f("CormorantGaramond-SemiBold", numeric); display = f("CormorantGaramond-Light", numeric)
             }
+            Skin.TESLA -> {
+                numeric = f("Outfit-Light", numeric); display = f("Outfit-ExtraLight", numeric)
+            }
         }
     }
 }
@@ -258,7 +279,7 @@ fun Context.label(
     ellipsize = TextUtils.TruncateAt.END
     if (caps) {
         isAllCaps = true // after setSingleLine, which would otherwise replace it
-        letterSpacing = when (Skin.id) { Skin.CLASSIC -> 0.08f; Skin.LUX -> 0.24f; else -> 0.16f }
+        letterSpacing = when (Skin.id) { Skin.CLASSIC -> 0.08f; Skin.LUX -> 0.24f; Skin.TESLA -> 0.10f; else -> 0.16f }
     }
 }
 

@@ -464,7 +464,7 @@ object BreakReminder {
 // ------------------------------------------------------------------ screen saver
 
 /**
- * Parked screen saver: a big dim clock, date and weather, the car in its showroom look and what's playing.
+ * Parked screen saver: a big dim clock and date, the car in its showroom look and what's playing.
  * Everything drifts a little every minute so nothing burns into the screen. Tap to close.
  */
 class SaverView(ctx: Context) : View(ctx) {
@@ -475,13 +475,11 @@ class SaverView(ctx: Context) : View(ctx) {
     private var ampm = ""
     private var date = ""
     private var music = ""
-    private var temp = ""
 
     fun update() {
         time = Fmt.timeShort(); ampm = Fmt.ampm(); date = Fmt.dateLong()
-        temp = if (Weather.tempC.isNaN()) "" else fmt("%.0f°", Units.temp(Weather.tempC))
         music = MediaHub.current?.let { it.title + if (it.artist.isNotEmpty()) "  ·  " + it.artist else "" } ?: ""
-        val k = "$time|$ampm|$date|$temp|$music|${System.currentTimeMillis() / 60_000L}|${C.accent}|${Prefs.carColor}"
+        val k = "$time|$ampm|$date|$music|${System.currentTimeMillis() / 60_000L}|${C.accent}|${Prefs.carColor}"
         if (k != key) { key = k; invalidate() }
     }
 
@@ -515,7 +513,7 @@ class SaverView(ctx: Context) : View(ctx) {
         CarArt.draw(c, carCx, carBottom, carW, carH, 0f, 0f, false, 0f)
         CarArt.alwaysNight = false
 
-        // clock, date, weather
+        // clock and date
         val left = if (portrait) w / 2f + dx else 72f * s + dx
         val align = if (portrait) Paint.Align.CENTER else Paint.Align.LEFT
         tp.textAlign = align
@@ -539,14 +537,6 @@ class SaverView(ctx: Context) : View(ctx) {
         tp.color = subC
         val dateY = timeY + 58f * s
         c.drawText(date, left, dateY, tp)
-        if (temp.isNotEmpty()) {
-            val dw = tp.measureText(date)
-            val ix = if (portrait) left + dw / 2f + 34f * s else left + dw + 34f * s
-            Icons.draw(c, Weather.icon(), ix, dateY - 10f * s, 30f * s, subC, 1.8f)
-            tp.textAlign = Paint.Align.LEFT
-            c.drawText(temp, ix + 22f * s, dateY, tp)
-            tp.textAlign = align
-        }
         // what's playing
         if (music.isNotEmpty()) {
             tp.typeface = F.regular

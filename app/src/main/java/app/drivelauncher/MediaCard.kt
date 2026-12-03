@@ -136,10 +136,10 @@ class MediaCard(private val a: MainActivity, private val big: Boolean, private v
                 kicker.put("Music")
                 if (Projection.connected && MediaHub.accessGranted) {
                     title.put("Phone connected")
-                    sub.put("${Projection.modeName().replaceFirstChar { it.uppercase() }} via ZLink · song details not shared yet")
+                    sub.put("${Projection.modeName().replaceFirstChar { it.uppercase() }} on the phone · song details not shared yet")
                 } else {
                     title.put("Nothing playing")
-                    sub.put(if (MediaHub.accessGranted) "Play music on your phone (ZLink) or any app" else "Tap to allow music info (notification access)")
+                    sub.put(if (MediaHub.accessGranted) "Play music on your phone (CarPlay) or any app" else "Tap to allow music info (notification access)")
                 }
                 src.put("")
                 art.set(null)

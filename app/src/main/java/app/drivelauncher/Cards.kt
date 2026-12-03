@@ -183,9 +183,6 @@ class RoadCard(private val a: MainActivity) : Card {
     override val view = FrameLayout(a)
     private val road = RoadView(a)
     private val turn = TurnChip(a)
-    private val wxIcon = IconBtn(a, Ic.SUN, 18f).apply { isClickable = false }
-    private val wxTemp: TextView = a.label(18f, C.TEXT, F.semibold)
-    private val wxSep = View(a)
     private val wxTime: TextView = a.label(18f, C.TEXT, F.semibold).tnum()
 
     init {
@@ -196,10 +193,6 @@ class RoadCard(private val a: MainActivity) : Card {
         val wx = a.hbox(10f)
         wx.background = roundBg(C.FLOAT, 999f, C.BORDER2)
         wx.pad(16f, 10f)
-        wx.addView(wxIcon, lp(S.i(20), S.i(20)))
-        wx.addView(wxTemp, lp(WRAP, WRAP))
-        wxSep.setBackgroundColor(C.SEP)
-        wx.addView(wxSep, lp(S.i(1), S.i(16)))
         wx.addView(wxTime, lp(WRAP, WRAP))
         view.addView(wx, flp(WRAP, WRAP, Gravity.TOP or Gravity.END).apply { rightMargin = S.i(16); topMargin = S.i(16) })
     }
@@ -207,10 +200,6 @@ class RoadCard(private val a: MainActivity) : Card {
     override fun update() {
         road.speedKmh = if (Gps.fresh) Gps.speedKmh else Obd.v("speed") ?: 0f
         turn.update()
-        val temp = Weather.tempC
-        wxTemp.put(if (temp.isNaN()) "" else fmt("%.0f°", Units.temp(temp)))
-        wxTemp.showIf(!temp.isNaN()); wxIcon.showIf(!temp.isNaN()); wxSep.showIf(!temp.isNaN())
-        wxIcon.set(icon = Weather.icon())
         wxTime.put(Fmt.time())
     }
 }
@@ -288,8 +277,6 @@ class ClockCard(private val a: MainActivity) : Card {
     private val time: TextView = a.label(when (Skin.id) { Skin.GLASS -> 110f; Skin.LUX -> 124f; else -> 96f }, C.TEXT, F.display).tnum()
     private val ampm: TextView = a.label(24f, C.MUTED, F.semibold)
     private val date: TextView = a.label(20f, C.TEXT2, F.medium)
-    private val wxIcon = IconBtn(a, Ic.SUN, 22f).apply { isClickable = false }
-    private val wx: TextView = a.label(20f, C.TEXT2, F.medium)
 
     init {
         view.background = cardBg()
@@ -299,17 +286,11 @@ class ClockCard(private val a: MainActivity) : Card {
         t.addView(time, lp(WRAP, WRAP)); t.addView(ampm, lp(WRAP, WRAP).apply { bottomMargin = S.i(14) })
         view.addView(t, lp(WRAP, WRAP))
         view.addView(date, lp(WRAP, WRAP))
-        val w = a.hbox(8f)
-        w.addView(wxIcon, lp(S.i(24), S.i(24))); w.addView(wx, lp(WRAP, WRAP))
-        view.addView(w, lp(WRAP, WRAP).apply { topMargin = S.i(6) })
     }
 
     override fun update() {
         time.put(Fmt.timeShort()); ampm.put(Fmt.ampm()); ampm.showIf(!Fmt.h24)
         date.put(Fmt.dateLong())
-        val tc = Weather.tempC
-        wx.put(if (tc.isNaN()) "" else fmt("%.0f°", Units.temp(tc)))
-        wxIcon.set(icon = Weather.icon()); wxIcon.showIf(!tc.isNaN())
     }
 }
 
@@ -439,8 +420,8 @@ object HomePages {
     val CARD_TYPES = linkedMapOf(
         "hero" to "Drive hero (speed, clock, car)", "speed" to "Speed", "rpm" to "RPM dial", "trip" to "Trip computer",
         "nav" to "Next turn", "road" to "Road & next turn", "gauges" to "Engine gauges", "stats" to "Readouts (4 numbers)",
-        "places" to "Quick destinations", "phone" to "Phone", "messages" to "Messages", "map" to "Map", "media" to "Music", "clock" to "Clock & weather", "compass" to "Compass",
-        "car" to "Car care", "logo" to "Your logo",
+        "places" to "Quick destinations", "phone" to "Phone", "messages" to "Messages", "map" to "Map", "media" to "Music", "clock" to "Clock", "compass" to "Compass",
+        "radio" to "Radio", "car" to "Car care", "logo" to "Your logo",
     )
     val LAYOUTS = linkedMapOf(
         "aurora" to "Hero — 1 big + 2 cards", "cockpit" to "Cockpit — 2 dials + 3 cards",
@@ -464,6 +445,7 @@ object HomePages {
     fun standard(): MutableList<PageCfg> {
         fun pg(l: String) = PageCfg(l, defaults(l).toMutableList())
         return when (Skin.id) {
+            Skin.TESLA -> mutableListOf(PageCfg("aurora", mutableListOf("hero", "radio", "media")), pg("map"), pg("classic"))
             Skin.GLASS -> mutableListOf(pg("aurora"), pg("map"), pg("classic"))
             Skin.SPORT, Skin.NEON -> mutableListOf(pg("cockpit"), pg("map"), pg("classic"))
             Skin.LUX -> mutableListOf(pg("aurora"), pg("map"), pg("classic"))
@@ -528,6 +510,7 @@ class HomePage(private val a: MainActivity, val index: Int, portrait: Boolean, c
                     type == "gauges" -> GaugesCard(a)
                     type == "map" -> MapCard(a, showTurn)
                     type == "media" -> MediaCard(a, false, roomy)
+                    type == "radio" -> RadioCard(a)
                     type == "clock" -> ClockCard(a)
                     type == "compass" -> CompassCard(a)
                     type == "car" -> CarCareCard(a)

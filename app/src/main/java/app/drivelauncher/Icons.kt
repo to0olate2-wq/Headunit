@@ -9,7 +9,7 @@ enum class Ic {
     HOME, MINUS, PLUS, GRID, MIC, PIN, MUSIC, PHONE, SLIDERS, PLAY, PAUSE, PREV, NEXT,
     SHUFFLE, QUEUE, REFRESH, TURN_RIGHT, NAV, LOCATE, MOON, SUN, CLOUD, RAIN, CHECK, PLUG,
     CAR, TIRE, LINK, GAUGE, BT, CLOSE, OPEN, SOURCE, DASH, SPLIT, BACK, FUEL, WRENCH, ENGINE, PARK, ROUTE, TRASH, EDIT,
-    WORK, STAR, COFFEE, FOOD, SEARCH, FOLDER, HIDE, SORT, LEAF, SPEAKER, SEND, VIDEO, WIFI
+    WORK, STAR, COFFEE, FOOD, SEARCH, FOLDER, HIDE, SORT, LEAF, SPEAKER, SEND, VIDEO, WIFI, RADIO
 }
 
 /** Stroke icons drawn on a 24x24 grid (same shapes as the mockup). */
@@ -158,6 +158,14 @@ object Icons {
             Ic.LINK -> {
                 rr(c, 7f, 2.5f, 17f, 21.5f, 2.5f)
                 c.drawLine(10.5f, 18f, 13.5f, 18f, sp)
+            }
+            Ic.RADIO -> {
+                // classic receiver: antenna, body, speaker circle, two station lines
+                poly(c, 4f, 9f, 17f, 3f)
+                rr(c, 3f, 9f, 21f, 21f, 3f)
+                c.drawCircle(8.5f, 15f, 3f, sp)
+                c.drawLine(14f, 12.5f, 18f, 12.5f, sp)
+                c.drawLine(14f, 17.5f, 18f, 17.5f, sp)
             }
             Ic.GAUGE -> {
                 rf.set(3f, 5f, 21f, 23f); c.drawArc(rf, 180f, 180f, false, sp)

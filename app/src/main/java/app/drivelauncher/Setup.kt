@@ -38,7 +38,7 @@ class App : Application() {
 /**
  * If the launcher crashes: write what went wrong to `files/crash.txt` (kept in the saved log and the diagnostics box),
  * then start again by itself — the home screen if it was on screen, otherwise only the background service so the app
- * you were using (ZLink, Maps) isn't interrupted. Three crashes within 2 minutes = stop restarting (no endless loop).
+ * you were using (CarPlay, Maps) isn't interrupted. Three crashes within 2 minutes = stop restarting (no endless loop).
  */
 object Crash {
     private const val FILE = "crash.txt"
@@ -142,15 +142,15 @@ object Setup {
     } catch (_: Exception) { true }
 
     val steps: List<Step> = listOfNotNull(
-        Step(Ic.LOCATE, "Location", "Speed, trips, speed limits, weather and day/night look.", true,
+        Step(Ic.LOCATE, "Location", "Speed, trips, speed limits and the day/night look.", true,
             { granted(it, Manifest.permission.ACCESS_FINE_LOCATION) }, { it.requestPerms(true) }),
-        Step(Ic.MUSIC, "Notification access", "Song info from ZLink, Anghami and Spotify, next turn from Maps, calls and messages.", true,
+        Step(Ic.MUSIC, "Notification access", "Song info from CarPlay, Bluetooth, Anghami and Spotify, next turn from Maps, calls and messages.", true,
             { MediaHub.hasAccess(it) }, { it.openNotificationAccess() }),
         Step(Ic.HOME, "Home screen", "Choose Drive Launcher as the Home app so it opens when the car starts.", true,
             { isHome(it) }, { it.openHomeSettings() }),
         Step(Ic.REFRESH, "Keep running", "Stops Android from closing the trip recorder and speed alerts in the background.", false,
             { keepsRunning(it) }, { it.askKeepRunning() }),
-        Step(Ic.OPEN, "Show over other apps", "Floating speedometer, next turn and mini player over ZLink and Maps.", false,
+        Step(Ic.OPEN, "Show over other apps", "Floating speedometer, next turn and mini player over CarPlay and Maps.", false,
             { Overlay.allowed(it) }, { it.openOverlaySettings() }),
         if (Build.VERSION.SDK_INT >= 33) Step(Ic.SPEAKER, "Notifications", "Break reminder and the background service notice.", false,
             { granted(it, Manifest.permission.POST_NOTIFICATIONS) }, { it.requestPerms(true) }) else null,

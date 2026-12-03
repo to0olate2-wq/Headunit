@@ -21,17 +21,20 @@ import kotlin.math.min
  *  - Aurora Glass: frosted glass cards on glowing colour, thin big numbers, colourful app tiles.
  *  - Carbon Sport: carbon-fibre background, analog dials, angled metal panels, red accent.
  *  - Classic: the original flat look.
+ *  - Tesla: flat near-black panels, hairline borders, clean digital readouts, nothing decorative.
  */
 object Skin {
+    const val TESLA = "tesla"
     const val GLASS = "glass"
     const val SPORT = "sport"
     const val NEON = "neon"
     const val LUX = "luxury"
     const val CLASSIC = "classic"
-    val NAMES = linkedMapOf(GLASS to "Aurora Glass", SPORT to "Carbon Sport", NEON to "Neon Night", LUX to "Luxury", CLASSIC to "Classic")
+    val NAMES = linkedMapOf(TESLA to "Tesla", GLASS to "Aurora Glass", SPORT to "Carbon Sport", NEON to "Neon Night", LUX to "Luxury", CLASSIC to "Classic")
 
-    var id = GLASS
+    var id = TESLA
         private set
+    val tesla: Boolean get() = id == TESLA
     val glass: Boolean get() = id == GLASS
     val sport: Boolean get() = id == SPORT
     val neon: Boolean get() = id == NEON
@@ -41,11 +44,12 @@ object Skin {
     /** Real-looking analog dials (Carbon Sport, Luxury). */
     val analog: Boolean get() = id == SPORT || id == LUX
     /** The drive hero floats on the background without a card (all premium themes but Carbon Sport). */
-    val floatingHero: Boolean get() = id == GLASS || id == NEON || id == LUX
+    val floatingHero: Boolean get() = id == GLASS || id == NEON || id == LUX || id == TESLA
 
-    fun set(v: String) { id = if (v in NAMES) v else GLASS }
+    fun set(v: String) { id = if (v in NAMES) v else TESLA }
 
     fun accents(skin: String = id): IntArray = when (skin) {
+        TESLA -> intArrayOf(0xFFE82127.toInt(), 0xFF3E6AE1.toInt(), 0xFFF4F4F4.toInt(), 0xFF8A8F98.toInt())
         GLASS -> intArrayOf(0xFF6CB8FF.toInt(), 0xFFB48CFF.toInt(), 0xFF3DE0B4.toInt(), 0xFFFF8A5C.toInt())
         SPORT -> intArrayOf(0xFFFF3B30.toInt(), 0xFFFF8A1F.toInt(), 0xFF2F9BFF.toInt(), 0xFFD4FF3A.toInt())
         NEON -> intArrayOf(0xFF00E5FF.toInt(), 0xFFFF2BD6.toInt(), 0xFFB6FF3B.toInt(), 0xFF8A5CFF.toInt())
@@ -56,13 +60,14 @@ object Skin {
     fun defaultAccent(skin: String): Int = accents(skin)[0]
 
     /** Card corner radius in design px. */
-    val radius: Float get() = when (id) { GLASS -> 26f; SPORT -> 6f; NEON -> 18f; LUX -> 14f; else -> 20f }
+    val radius: Float get() = when (id) { GLASS -> 26f; SPORT -> 6f; NEON -> 18f; LUX -> 14f; TESLA -> 18f; else -> 20f }
     /** Corner cut of Carbon Sport panels. */
     const val CUT = 14f
-    val dockHeight: Int get() = when (id) { GLASS, NEON, LUX -> 80; SPORT -> 72; else -> 64 }
+    val dockHeight: Int get() = when (id) { GLASS, NEON, LUX -> 80; SPORT -> 72; TESLA -> 72; else -> 64 }
 
     /** Second colour of accent gradients (Aurora Glass blends towards violet). */
     val accent2: Int get() = when (id) {
+        TESLA -> blend(C.accent, 0xFF0B0C0E.toInt(), 0.45f)
         GLASS -> blend(C.accent, 0xFF6A4BFF.toInt(), 0.62f)
         SPORT -> blend(C.accent, 0xFF5A0A06.toInt(), 0.55f)
         NEON -> if (C.accent == 0xFFFF2BD6.toInt()) 0xFF00E5FF.toInt() else blend(C.accent, 0xFFFF2BD6.toInt(), 0.75f)
@@ -77,6 +82,7 @@ object Skin {
         lux -> LuxBg(color, radius)
         sport && !clip -> ChamferBg(color, CUT)
         sport -> roundBg(color, radius, C.BORDER)
+        tesla -> roundBg(color, radius, C.BORDER)
         else -> roundBg(color, 20f, C.BORDER)
     }
 
@@ -86,6 +92,7 @@ object Skin {
         neon -> roundBg(color, 12f, C.BORDER)
         lux -> roundBg(color, 10f, C.BORDER)
         sport -> ChamferBg(color, 8f, flat = true)
+        tesla -> roundBg(color, 14f)
         else -> roundBg(color, 12f)
     }
 
@@ -95,6 +102,7 @@ object Skin {
         neon -> NeonBg(color, r)
         lux -> LuxBg(color, r)
         sport -> ChamferBg(color, 10f)
+        tesla -> roundBg(color, r, C.BORDER)
         else -> roundBg(color, r, C.BORDER)
     }
 

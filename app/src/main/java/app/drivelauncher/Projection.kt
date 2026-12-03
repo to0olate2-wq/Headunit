@@ -109,8 +109,8 @@ object Projection {
     }
 
     fun describe(ctx: Context): String {
-        val z = Apps.findZlink(ctx) ?: return "ZLink app: not found"
+        val z = Apps.findZlink(ctx) ?: return "Phone link app: not found"
         val ago = if (statusAt == 0L) "" else " (${(SystemClock.elapsedRealtime() - statusAt) / 1000} s ago)"
-        return "ZLink app: $z, status ${status.ifEmpty { "not reported yet" }}${if (mode.isNotEmpty()) ", $mode" else ""}$ago"
+        return "Phone link app: $z, status ${status.ifEmpty { "not reported yet" }}${if (mode.isNotEmpty()) ", $mode" else ""}$ago"
     }
 }

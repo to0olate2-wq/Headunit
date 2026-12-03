@@ -125,7 +125,7 @@ class Dock(private val a: MainActivity, portrait: Boolean) {
                     bgColor = 0
                 }
             }
-            slot == 0 -> { val z = Apps.findZlink(a) ?: return null; btn(Ic.LINK, "ZLink", LINK) { Apps.launch(a, z) } }
+            slot == 0 -> { val z = Apps.findZlink(a) ?: return null; btn(Ic.LINK, Apps.label(a, z), LINK) { Apps.launch(a, z) } }
             slot == 1 -> btn(Ic.PIN, "Maps", MAPS) { a.openNav() }
             slot == 2 -> btn(Ic.MUSIC, "Music app", MUSIC) { MediaHub.openSourceApp(a) }
             else -> btn(Ic.SPLIT, "Split screen (Maps or phone)", SPLIT) { a.splitScreen() }

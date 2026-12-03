@@ -43,7 +43,7 @@ import kotlin.math.min
 class Field(val label: String, val value: String, val numeric: Boolean)
 
 open class MainActivity : Activity() {
-    enum class Page { HOME, TELEMETRY, CAR, SOURCES, APPS, NAV }
+    enum class Page { HOME, TELEMETRY, CAR, SOURCES, APPS, NAV, RADIO }
 
     /** True for the compact split-screen dashboard ([DashActivity]). */
     protected open val dashMode = false
@@ -63,6 +63,7 @@ open class MainActivity : Activity() {
     private var sources: SourcesPage? = null
     private var apps: AppsPage? = null
     private var nav: NavPage? = null
+    private var radio: RadioPage? = null
     private var dock: Dock? = null
     private var saver: SaverView? = null
     private val handler = Handler(Looper.getMainLooper())
@@ -114,6 +115,8 @@ open class MainActivity : Activity() {
         C.apply(ThemeMgr.wantNight(), Prefs.background != "plain")
         Trips.init(this); FuelLog.init(this); ServiceLog.init(this)
         Diag.log("launcher started${if (dashMode) " (split dashboard)" else ""}, ${Build.MANUFACTURER} ${Build.MODEL} Android ${Build.VERSION.RELEASE}")
+        // legacy "open the phone link app on start" setting: pin it to the real package, once
+        if (Prefs.autoApp == "zlink") Prefs.autoApp = Apps.findZlink(this) ?: "off"
         MediaHub.init(this)
         Obd.start(this)
         TileMapView.prune(this)
@@ -169,13 +172,15 @@ open class MainActivity : Activity() {
             val s = SourcesPage(this, portrait, w, h)
             val ap = AppsPage(this, w)
             val nv = NavPage(this, portrait)
+            val rp = RadioPage(this, portrait)
             host.addView(nv.view, flp(MATCH, MATCH))
             nav = nv
             host.addView(t.view, flp(MATCH, MATCH))
             host.addView(c.view, flp(MATCH, MATCH))
             host.addView(s.view, flp(MATCH, MATCH))
             host.addView(ap.view, flp(MATCH, MATCH))
-            tele = t; car = c; sources = s; apps = ap
+            host.addView(rp.view, flp(MATCH, MATCH))
+            tele = t; car = c; sources = s; apps = ap; radio = rp
         }
         col.addView(host, lp(MATCH, 0, 1f))
         if (!dashMode) {
@@ -222,6 +227,7 @@ open class MainActivity : Activity() {
         Page.SOURCES -> sources?.view
         Page.APPS -> apps?.view
         Page.NAV -> nav?.view
+        Page.RADIO -> radio?.view
     }
 
     private var videoBg: VideoBackground? = null
@@ -240,6 +246,8 @@ open class MainActivity : Activity() {
         sources?.view?.showIf(p == Page.SOURCES)
         apps?.view?.showIf(p == Page.APPS)
         nav?.view?.showIf(p == Page.NAV)
+        radio?.view?.showIf(p == Page.RADIO)
+        if (p == Page.RADIO) Radio.bind(this)
         if (p == Page.APPS) apps?.refresh()
         val v = pageView(p, homeIdx)
         if (v != null && shownView != null && v !== shownView && v.parent === shownView?.parent && Motion.on) {
@@ -287,6 +295,7 @@ open class MainActivity : Activity() {
                 Page.SOURCES -> sources?.update()
                 Page.APPS -> {}
                 Page.NAV -> nav?.update()
+                Page.RADIO -> radio?.update()
             }
             dock?.update(page, if (page == Page.HOME && homes.getOrNull(homeIdx)?.hasClock == true) "" else Fmt.time())
         } catch (e: Exception) {
@@ -410,6 +419,11 @@ open class MainActivity : Activity() {
         Overlay.launcherVisible = false
         handler.removeCallbacks(tick)
         Gps.save()
+    }
+
+    override fun onDestroy() {
+        Radio.unbind()
+        super.onDestroy()
     }
 
     override fun onNewIntent(intent: Intent?) {

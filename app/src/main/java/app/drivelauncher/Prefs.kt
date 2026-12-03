@@ -21,7 +21,7 @@ object Prefs {
     private val p: SharedPreferences get() = sp ?: throw IllegalStateException("Prefs not initialised")
 
     /** glass | sport | classic (see [Skin]) */
-    var skin: String get() = gs("skin", Skin.GLASS); set(v) = ss("skin", v)
+    var skin: String get() = gs("skin", Skin.TESLA); set(v) = ss("skin", v)
     /** Each theme remembers its own accent colour. */
     var accent: Int
         get() = p.getInt("accent_$skin", if (skin == Skin.CLASSIC) p.getInt("accent", Skin.defaultAccent(skin)) else Skin.defaultAccent(skin))
@@ -123,8 +123,10 @@ object Prefs {
     var bubble: Boolean get() = gb("bubble", false); set(v) = sb("bubble", v)
     var bubbleX: Int get() = gi("bubbleX", 40); set(v) = si("bubbleX", v)
     var bubbleY: Int get() = gi("bubbleY", 120); set(v) = si("bubbleY", v)
-    /** off | zlink | <package name> */
-    var autoApp: String get() = gs("autoApp", "zlink"); set(v) = ss("autoApp", v)
+    /** off | zlink (legacy, migrated to a concrete package) | <package name> */
+    var autoApp: String get() = gs("autoApp", "off"); set(v) = ss("autoApp", v)
+    /** Manually chosen radio app package ("" = find automatically). */
+    var radioApp: String get() = gs("radioApp", ""); set(v) = ss("radioApp", v)
     var autoPlay: Boolean get() = gb("autoPlay", true); set(v) = sb("autoPlay", v)
     /** seconds before coming back to the dashboard after auto-start; 0 = stay in the app */
     var autoReturn: Int get() = gi("autoReturn", 0); set(v) = si("autoReturn", v)

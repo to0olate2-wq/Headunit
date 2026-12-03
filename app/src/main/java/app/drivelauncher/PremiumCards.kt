@@ -504,13 +504,15 @@ object CarArt {
 /** Big "drive hero": clock, huge speed, three trip numbers and the car. Drawn as one picture so it fits any size. */
 class HeroView(ctx: Context) : View(ctx) {
     private var key = ""
-    private var time = ""; private var ampm = ""; private var date = ""; private var temp = ""; private var wx = Ic.SUN
+    private var time = ""; private var ampm = ""; private var date = ""
     private var speed = "--"; private var unit = ""; private var src = ""; private var frac = 0f; private var warn = false; private var dim = true
     private val stats = Array(3) { arrayOf("", "", "") }
     private var lowRange = false
     private var kmh = 0f
     private var wheel = 0f
     private var phase = 0f
+    private var idle = 0f
+    private var idleLast = 0L
     private var last = 0L
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val tp = Paint(Paint.ANTI_ALIAS_FLAG).apply { fontFeatureSettings = "lnum" }
@@ -518,8 +520,6 @@ class HeroView(ctx: Context) : View(ctx) {
 
     fun update() {
         time = Fmt.timeShort(); ampm = Fmt.ampm(); date = Fmt.dateLong()
-        val tc = Weather.tempC
-        temp = if (tc.isNaN()) "" else fmt("%.0f°", Units.temp(tc)); wx = Weather.icon()
         val (k, name) = Drive.speed()
         kmh = k ?: 0f
         val shown = k?.let { Units.speed(it) }
@@ -547,7 +547,7 @@ class HeroView(ctx: Context) : View(ctx) {
             stats[2][2] = if (Gps.fresh || Gps.bearing != 0f) fmt("%.0f°", Gps.bearing) else ""
         }
         CarArt.Mode.track(k)
-        val nk = "$time|$ampm|$date|$temp|$wx|$speed|$unit|$src|$frac|$warn|$dim|${stats.joinToString { it.joinToString() }}|${C.night}|" +
+        val nk = "$time|$ampm|$date|$speed|$unit|$src|$frac|$warn|$dim|${stats.joinToString { it.joinToString() }}|${C.night}|" +
             "${RoadLimit.signNumber()}|${SpeedAlert.overRoad}|$lowRange|${CarArt.Mode.driving()}"
         if (nk != key) { key = nk; invalidate() }
         if (kmh > 1f && Motion.on && last == 0L) invalidate()
@@ -561,7 +561,7 @@ class HeroView(ctx: Context) : View(ctx) {
         tp.letterSpacing = 0f
         tp.textAlign = Paint.Align.LEFT
 
-        // clock, date, weather
+        // clock and date
         tp.typeface = F.medium; tp.textSize = 34f * s; tp.color = C.TEXT
         var x = pad
         c.drawText(time, x, 38f * s, tp); x += tp.measureText(time) + 7f * s
@@ -571,19 +571,6 @@ class HeroView(ctx: Context) : View(ctx) {
         } else x += 9f * s
         tp.typeface = F.regular; tp.textSize = 17f * s; tp.color = C.MUTED
         c.drawText(date, x, 38f * s, tp)
-        if (temp.isNotEmpty()) {
-            tp.typeface = F.medium; tp.textSize = 19f * s
-            val tw = tp.measureText(temp)
-            val pw = 18f * s + 8f * s + tw + 34f * s
-            rf.set(w - pad - pw, 8f * s, w - pad, 48f * s)
-            p.style = Paint.Style.FILL; p.shader = null; p.color = C.CARD2
-            c.drawRoundRect(rf, 20f * s, 20f * s, p)
-            p.style = Paint.Style.STROKE; p.strokeWidth = max(1f, s); p.color = C.BORDER2
-            c.drawRoundRect(rf, 20f * s, 20f * s, p)
-            Icons.draw(c, wx, rf.left + 17f * s + 9f * s, rf.centerY(), 18f * s, C.TEXT2)
-            tp.color = C.TEXT
-            c.drawText(temp, rf.left + 17f * s + 26f * s, rf.centerY() + 7f * s, tp)
-        }
 
         // stats column on the right
         val sx1 = w - pad
@@ -665,9 +652,29 @@ class HeroView(ctx: Context) : View(ctx) {
             }
             last = now
         } else last = 0L
+        // parked idle motion: the car gently floats and a soft glow pulses under it,
+        // so the home screen never looks frozen
+        if (!moving && Motion.on && isShown) {
+            val now = SystemClock.uptimeMillis()
+            if (idleLast != 0L) idle = (idle + (now - idleLast) / 1000f) % 6.4f
+            idleLast = now
+        } else if (moving) idleLast = 0L
         val mix = CarArt.Mode.mix()
+        val idleOn = !moving && Motion.on
+        c.save()
+        if (idleOn) {
+            val wave = sin(idle * (2 * Math.PI / 3.2)).toFloat()
+            val gx = w / 2f; val gy = h - 22f * s; val gr = w * 0.32f
+            p.style = Paint.Style.FILL
+            p.shader = RadialGradient(gx, gy, gr,
+                intArrayOf(withAlpha(C.accent, (0.10f + 0.05f * wave).coerceIn(0.04f, 0.16f)), 0), null, Shader.TileMode.CLAMP)
+            c.drawRect(gx - gr, gy - gr * 0.55f, gx + gr, gy + 4f * s, p)
+            p.shader = null
+            c.translate(0f, wave * 2f * s)
+        }
         CarArt.draw(c, w / 2f, h - 26f * s, w * 0.94f, h - 26f * s - carTop, wheel, phase, moving, mix)
-        if ((moving || !CarArt.Mode.settled()) && isShown) postInvalidateDelayed(if (moving) 40 else 16)
+        c.restore()
+        if ((moving || !CarArt.Mode.settled() || idleOn) && isShown) postInvalidateDelayed(if (moving) 40 else 50)
     }
 }
 

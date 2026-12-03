@@ -40,7 +40,7 @@ fun driving(): Boolean = (Gps.fresh && Gps.speedKmh > 10f) || (Obd.v("speed") ?:
 /**
  * Calls through the head unit's own Bluetooth phone: favourite contacts, recent calls, dialling, and a call banner
  * built from the phone app's call notification (answer / decline / hang up buttons are the notification's own).
- * Calls made inside ZLink (CarPlay / Android Auto) stay in ZLink.
+ * Calls made inside CarPlay / Android Auto stay on the phone's screen.
  */
 object PhoneHub {
     class Fav(val name: String, val number: String)
@@ -205,7 +205,7 @@ object PhoneHub {
 /**
  * New messages from chat apps on the head unit (LINE, WhatsApp, Messenger, Telegram, SMS…): shown in a banner,
  * read aloud, and (if the owner turns it on) answered automatically while driving through the notification's own
- * reply button. Messages that arrive inside ZLink (CarPlay / Android Auto) never reach the head unit.
+ * reply button. Messages that arrive inside CarPlay / Android Auto never reach the head unit.
  */
 object MessageHub {
     class Msg(val pkg: String, val app: String, val sender: String, val text: String, val time: Long, val key: String,
@@ -570,7 +570,7 @@ class PhoneCard(private val a: MainActivity) : Card {
         val rec = fillRecent()
         if (favs.isEmpty() && rec == 0) {
             view.addView(a.label(14f, C.MUTED, F.regular, lines = 3).apply {
-                text = "Add favourite contacts with +. Calls use the head unit's Bluetooth phone; calls inside ZLink stay in ZLink."
+                text = "Add favourite contacts with +. Calls use the head unit's Bluetooth phone; calls inside CarPlay stay in CarPlay."
             }, lp(MATCH, WRAP))
             if (!PhoneHub.granted(a, Manifest.permission.READ_CALL_LOG)) {
                 view.addView(a.label(13f, C.TEXT3, F.semibold).apply {
@@ -630,7 +630,7 @@ class MessagesCard(private val a: MainActivity) : Card {
         head.addView(mode, lp(WRAP, WRAP))
         view.addView(head, lp(MATCH, WRAP))
         view.addView(list, lp(MATCH, 0, 1f))
-        empty.text = "New messages from chat apps on this head unit show here and can be read aloud. Messages inside ZLink stay in ZLink."
+        empty.text = "New messages from chat apps on this head unit show here and can be read aloud. Messages inside CarPlay stay in CarPlay."
         view.addView(empty, lp(MATCH, WRAP))
     }
 

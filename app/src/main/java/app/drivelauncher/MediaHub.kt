@@ -443,7 +443,7 @@ object MediaHub {
         Diag.log("media key sent: $code")
     }
 
-    /** Opens the app that is playing (or ZLink when the music comes from the phone). */
+    /** Opens the app that is playing (or the phone link when the music comes from the phone). */
     fun openSourceApp(ctx: Context) {
         val t = current
         if (t?.via == "notification") {
@@ -478,7 +478,7 @@ object MediaHub {
     fun sourceName(ctx: Context, t: Track): String {
         val label = Apps.label(ctx, t.pkg)
         return if (t.pkg.lowercase().contains("zlink") || label.lowercase().contains("zlink"))
-            (if (Projection.connected && Projection.modeName() != "the phone") "Phone · ${Projection.modeName()}" else "Phone via ZLink") else label
+            (if (Projection.connected && Projection.modeName() != "the phone") "Phone · ${Projection.modeName()}" else "Phone") else label
     }
 
     fun describe(ctx: Context): String {
@@ -572,6 +572,6 @@ object NavHub {
         "com.waze" -> "Waze"
         "com.here.app.maps" -> "HERE WeGo"
         Guide.PKG -> "Drive Launcher"
-        else -> if (Projection.isProjection(pkg)) Projection.modeName().let { if (it == "the phone") "Phone (ZLink)" else it } else Apps.label(ctx, pkg)
+        else -> if (Projection.isProjection(pkg)) Projection.modeName().let { if (it == "the phone") "Phone" else it } else Apps.label(ctx, pkg)
     }
 }

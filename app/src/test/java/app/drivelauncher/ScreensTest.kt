@@ -67,14 +67,16 @@ class ScreensTest {
         NavHub.sub = "18 min · 9.2 km · ETA 9:23 PM"
         NavHub.pkg = "com.google.android.apps.maps"
         NavHub.version++
-        Weather.tempC = 31f
-        Weather.code = 0
-        Weather.isDay = false
         Prefs.speedLimit = 0
         RoadLimit.setForTest(60, "Sukhumvit Rd")
         SpeedAlert.check(act)
         MediaHub.showForTest(Track("Midnight Ring Road", "The Low Beams", "com.zjinnova.zlink", null,
             236_000L, 145_000L, SystemClock.elapsedRealtime(), true, 1f, "notification"))
+        Radio.setForTest(104_400, Radio.Band.FM, "Dubai Eye 103.8", "Now playing: The Low Beams", true)
+        Radio.savePreset(Radio.Band.FM, 0, Radio.Preset(90_500, "Quran Kareem"))
+        Radio.savePreset(Radio.Band.FM, 1, Radio.Preset(92_000, "Dubai 92"))
+        Radio.savePreset(Radio.Band.FM, 2, Radio.Preset(104_400, "Dubai Eye"))
+        Radio.savePreset(Radio.Band.FM, 3, Radio.Preset(99_300, ""))
         Odometer.set(84_250.0)
         val now = System.currentTimeMillis()
         val day = 86_400_000L
@@ -266,6 +268,20 @@ class ScreensTest {
         act.rebuild()
         act.showHome(0); Thread.sleep(1500); Gps.lastFix = SystemClock.elapsedRealtime(); save(act, "$name-classic-home1")
         if (full) { act.showHome(2); save(act, "$name-classic-home3") }
+        // ---- Tesla (default theme): home with the radio card, the Radio screen, settings
+        Prefs.skin = Skin.TESLA
+        Prefs.pages = "" // the theme's standard pages: hero + radio + music
+        act.rebuild()
+        act.showHome(0); Thread.sleep(1500); Gps.lastFix = SystemClock.elapsedRealtime(); save(act, "$name-tesla-home1")
+        act.showHome(1); Thread.sleep(1500); Gps.lastFix = SystemClock.elapsedRealtime(); save(act, "$name-tesla-home2")
+        act.show(MainActivity.Page.RADIO); save(act, "$name-tesla-radio")
+        act.show(MainActivity.Page.SOURCES); save(act, "$name-tesla-settings")
+        CarArt.Mode.force = false; act.showHome(0); save(act, "$name-tesla-parked"); CarArt.Mode.force = null
+        Prefs.theme = "day"
+        act.applyTheme()
+        act.showHome(0); Gps.lastFix = SystemClock.elapsedRealtime(); save(act, "$name-tesla-day-home1")
+        Prefs.theme = "night"
+        Radio.resetForTest()
         println(Diag.recentLines(80).joinToString("\n"))
         ctrl.pause().stop().destroy()
     }
