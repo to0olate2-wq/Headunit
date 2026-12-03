@@ -5,7 +5,7 @@ name: Build
 # Logs and screen pictures go to the ci-results branch (for checking, not for users).
 on:
   push:
-    branches: [main, offline-nav]
+    branches: [main, offline-nav, tesla-ui]
   workflow_dispatch:
 
 permissions:
