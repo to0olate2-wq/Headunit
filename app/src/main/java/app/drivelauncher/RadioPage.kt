@@ -15,7 +15,7 @@ class RadioPage(private val a: MainActivity, portrait: Boolean) {
     private val freq: TextView = a.label(80f, C.TEXT, F.display).tnum()
     private val unit: TextView = a.label(20f, C.MUTED, F.semibold)
     private val ps: TextView = a.label(20f, C.TEXT3, F.semibold)
-    private val rt: TextView = a.label(13f, C.MUTED, F.regular, lines = 2).apply { setLineSpacing(0f, 1.2f) }
+    private val rt: TextView = a.label(13f, C.MUTED, F.regular, lines = 2).apply { setLineSpacing(0f, 1.2f); gravity = Gravity.CENTER }
     private val state: TextView = a.pill()
     private val fmBtn: TextView
     private val amBtn: TextView
