@@ -52,7 +52,7 @@ class TileMapView(ctx: Context) : View(ctx) {
     var headingUp = false
     /** Tilt of the map plane in degrees (0 = flat). Only used while the map turns with the car. */
     var tilt = 0f
-    private val cam = android.graphics.Camera()
+    private val tiltM = android.graphics.Matrix()
     /** Where the car sits, as a share of the height (follow mode). */
     var carAt = 0.62f
     /** Point to mark (next turn), or null. */
@@ -167,7 +167,7 @@ class TileMapView(ctx: Context) : View(ctx) {
         // too many tiles meant the offline map never finished drawing)
         val tx0: Int; val tx1: Int; val ty0: Int; val ty1: Int
         if (rotate) {
-            val k = if (tilt > 0f) 1.7f else 1f
+            val k = if (tilt > 0f) 1.55f else 1f
             val reach = k * max(max(kotlin.math.hypot(ax, ay), kotlin.math.hypot(w - ax, ay)), max(kotlin.math.hypot(ax, h - ay), kotlin.math.hypot(w - ax, h - ay)))
             tx0 = floor((x0 + ax - reach) / ts).toInt(); tx1 = floor((x0 + ax + reach) / ts).toInt()
             ty0 = floor((y0 + ay - reach) / ts).toInt(); ty1 = floor((y0 + ay + reach) / ts).toInt()
@@ -179,13 +179,16 @@ class TileMapView(ctx: Context) : View(ctx) {
         val tilted = rotate && tilt > 0f
         if (tilted) {
             try {
-                cam.save()
-                cam.setLocation(0f, 0f, -14f)
-                cam.rotateX(tilt)
-                c.translate(ax, ay)
-                cam.applyToCanvas(c)
-                c.translate(-ax, -ay)
-                cam.restore()
+                // ground rectangle (around the car) pulled into a trapezoid: far road narrows toward the top
+                val k = (tilt / 55f).coerceIn(0.2f, 1.4f)
+                val sx0 = -0.35f * w; val sx1 = 1.35f * w; val sy0 = -0.8f * h; val sy1 = h
+                val topIn = 0.2f * w * k.coerceAtMost(1.2f)
+                val src = floatArrayOf(sx0, sy0, sx1, sy0, sx1, sy1, sx0, sy1)
+                val dst = floatArrayOf(topIn, 0f, w - topIn, 0f, 1.25f * w, h, -0.25f * w, h)
+                tiltM.setPolyToPoly(src, 0, dst, 0, 4)
+                val pt = floatArrayOf(ax, ay); tiltM.mapPoints(pt)
+                tiltM.postTranslate(ax - pt[0], ay - pt[1])
+                c.concat(tiltM)
             } catch (_: Throwable) {}
         }
         if (rotate) c.rotate(-bearing, ax, ay)
@@ -193,6 +196,13 @@ class TileMapView(ctx: Context) : View(ctx) {
         for (ty in ty0..ty1) {
             if (ty < 0 || ty >= n) continue
             for (tx in tx0..tx1) {
+                if (tilted) {
+                    // skip tiles that fall outside the stretched ground area
+                    val cx = (tx + 0.5) * ts - x0 - ax; val cy = (ty + 0.5) * ts - y0 - ay
+                    val a = Math.toRadians(-bearing.toDouble())
+                    val rx = ax + cx * Math.cos(a) - cy * Math.sin(a); val ry = ay + cx * Math.sin(a) + cy * Math.cos(a)
+                    if (rx < -0.35 * w - ts || rx > 1.35 * w + ts || ry < -0.8 * h - ts || ry > h + ts) continue
+                }
                 val txw = ((tx % n) + n) % n
                 val bmp = tile(src, z, txw, ty)
                 val left = floor(tx * ts.toDouble() - x0).toFloat()
