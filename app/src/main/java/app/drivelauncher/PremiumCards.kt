@@ -192,18 +192,22 @@ private object VectorCar {
  * (front three-quarter "showroom" view with a floor reflection and a spotlight). [Mode] picks one from the speed.
  */
 object CarArt {
-    // side picture frame and wheel positions in metres (must match FRAME, WR, WF, WY, TIRE_R in premium.js)
-    private const val X0 = -0.05f
-    private const val X1 = 5.03f
-    private const val Y0 = -0.02f
-    private const val Y1 = 1.50f
-    private val WHEELS = floatArrayOf(0.98f, 4.03f)
-    private const val WY = 0.37f
-    private const val WHEEL_HALF = 0.374f
-    private val HEAD = floatArrayOf(4.97f, 0.66f)
-    private val TAIL = floatArrayOf(0.03f, 0.935f)
-    /** Parked picture: where the tyres touch the floor, as a share of the picture height (tools/car3d/compose.py). */
-    private const val PARK_CONTACT = 0.90f
+    /** Geometry of one rendered body: side picture frame, wheel positions, lamp points, parked contact line. */
+    private class Body(
+        val x0: Float, val x1: Float, val y0: Float, val y1: Float,
+        val wheels: FloatArray, val wy: Float, val wheelHalf: Float,
+        val head: FloatArray, val tail: FloatArray, val parkContact: Float,
+    )
+
+    // the procedural premium.js car (must match FRAME, WR, WF, WY, TIRE_R there and compose.py's contact line)
+    private val PREMIUM = Body(
+        x0 = -0.05f, x1 = 5.03f, y0 = -0.02f, y1 = 1.50f,
+        wheels = floatArrayOf(0.98f, 4.03f), wy = 0.37f, wheelHalf = 0.374f,
+        head = floatArrayOf(4.97f, 0.66f), tail = floatArrayOf(0.03f, 0.935f), parkContact = 0.90f,
+    )
+
+    /** Geometry of the body whose pictures are loaded right now. */
+    private var body = PREMIUM
 
     /** Paint colours: key to (name, swatch colour). */
     val COLORS = linkedMapOf(
@@ -349,20 +353,20 @@ object CarArt {
 
     private fun drawDriving(c: Canvas, b: android.graphics.Bitmap, wb: android.graphics.Bitmap, cx0: Float, bottom: Float, maxW: Float, maxH: Float,
                             wheelDeg: Float, dashPhase: Float, moving: Boolean) {
-        val fw = X1 - X0; val fh = Y1 - Y0
+        val fw = body.x1 - body.x0; val fh = body.y1 - body.y0
         val s = min(maxW * 0.9f / fw, maxH / fh)
         val cx = cx0 - min(maxW * 0.04f, 0.25f * s) // a little room in front for the headlight beam
         val left = cx - fw * s / 2f
         val top = bottom - fh * s
-        fun px(x: Float) = left + (x - X0) * s
-        fun py(y: Float) = top + (Y1 - y) * s
+        fun px(x: Float) = left + (x - body.x0) * s
+        fun py(y: Float) = top + (body.y1 - y) * s
         val ground = py(0f)
         p.xfermode = null; p.style = Paint.Style.FILL; p.pathEffect = null
         floorGlow(c, cx, ground, fw * s, if (night) 0.40f else 0.26f)
         road(c, cx0, ground, maxW, s, dashPhase, moving)
         streaks(c, cx0, ground, maxW, s, dashPhase, moving)
         // headlight beam on the road ahead
-        val hx = px(HEAD[0]); val hy = py(HEAD[1])
+        val hx = px(body.head[0]); val hy = py(body.head[1])
         val reach = min(1.9f * s, cx0 + maxW * 0.5f - hx + 0.6f * s)
         beam.reset()
         beam.moveTo(hx - 0.05f * s, hy - 0.03f * s)
@@ -378,15 +382,15 @@ object CarArt {
         shadow(c, hx + reach * 0.45f, ground + 0.02f * s, reach * 0.55f, 0.07f * s, 0f, glowColor = withAlpha(bc, if (night) 0.20f else 0.10f))
         // contact shadow, darker under the tyres
         shadow(c, cx, ground, fw * s * 0.47f, 0.10f * s, if (night) 0.85f else 0.45f)
-        for (x in WHEELS) shadow(c, px(x), ground, 0.44f * s, 0.05f * s, if (night) 0.9f else 0.55f)
+        for (x in body.wheels) shadow(c, px(x), ground, 0.44f * s, 0.05f * s, if (night) 0.9f else 0.55f)
         // lamps glow around the body edges
         glow(c, hx, hy, 0.18f * s, bc, if (night) 0.38f else 0.20f)
-        glow(c, px(TAIL[0]) + 0.04f * s, py(TAIL[1]), 0.20f * s, 0xFFFF2B3A.toInt(), if (night) 0.38f else 0.18f)
+        glow(c, px(body.tail[0]) + 0.04f * s, py(body.tail[1]), 0.20f * s, 0xFFFF2B3A.toInt(), if (night) 0.38f else 0.18f)
         rf.set(left, top, left + fw * s, top + fh * s)
         c.drawBitmap(b, null, rf, bp)
-        val r = WHEEL_HALF * s
-        for (x in WHEELS) {
-            val wx = px(x); val wy = py(WY)
+        val r = body.wheelHalf * s
+        for (x in body.wheels) {
+            val wx = px(x); val wy = py(body.wy)
             c.save()
             c.rotate(wheelDeg, wx, wy)
             rf.set(wx - r, wy - r, wx + r, wy + r)
@@ -438,9 +442,9 @@ object CarArt {
     private fun drawParked(c: Canvas, b: android.graphics.Bitmap, cx: Float, bottom: Float, maxW: Float, maxH: Float) {
         val iw = b.width.toFloat(); val ih = b.height.toFloat()
         val ground = bottom - maxH * 0.015f
-        val sc = min(maxW * 0.78f / iw, maxH / (ih * PARK_CONTACT))
+        val sc = min(maxW * 0.78f / iw, maxH / (ih * body.parkContact))
         val w = iw * sc; val h = ih * sc
-        val top = ground - h * PARK_CONTACT
+        val top = ground - h * body.parkContact
         p.xfermode = null; p.style = Paint.Style.FILL; p.pathEffect = null
         // spotlight pool on the floor and a thin floor line
         c.save(); c.scale(1f, 0.16f, cx, ground)
