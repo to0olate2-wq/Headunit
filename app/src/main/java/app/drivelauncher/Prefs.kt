@@ -16,6 +16,11 @@ object Prefs {
 
     fun init(ctx: Context) {
         if (sp == null) sp = ctx.applicationContext.getSharedPreferences("drive", Context.MODE_PRIVATE)
+        // one time: the hero shows the rear 3D Sonata again unless the owner picks a photo later
+        if (!sp!!.getBoolean("heroMig1", false)) {
+            sp!!.edit().putBoolean("heroMig1", true).apply()
+            if (!sp!!.getBoolean("carPhoto", false)) sp!!.edit().putString("carPreset", "").apply()
+        }
     }
 
     private val p: SharedPreferences get() = sp ?: throw IllegalStateException("Prefs not initialised")
@@ -62,7 +67,7 @@ object Prefs {
     /** Show the owner's own car photo (files/car.png) instead of the rendered car. */
     var carPhoto: Boolean get() = gb("carPhoto", false); set(v) = sb("carPhoto", v)
     /** Bundled real-car photo preset: "", "white", "blue" or "silver" (assets/car/sonata_<preset>.png). */
-    var carPreset: String get() = gs("carPreset", "white"); set(v) = ss("carPreset", v)
+    var carPreset: String get() = gs("carPreset", ""); set(v) = ss("carPreset", v)
     /** Rendered home car body: "" = the sportback, "s3" = the 2015 Sonata 3D model (assets/car/s3/). */
     var carBody: String get() = gs("carBody", "s3"); set(v) = ss("carBody", v)
     /** Home layout version; bumped when the standard pages change so existing installs migrate. */
