@@ -62,6 +62,10 @@ object Prefs {
     var carPhoto: Boolean get() = gb("carPhoto", false); set(v) = sb("carPhoto", v)
     /** Bundled real-car photo preset: "", "white", "blue" or "silver" (assets/car/sonata_<preset>.png). */
     var carPreset: String get() = gs("carPreset", "white"); set(v) = ss("carPreset", v)
+    /** Home layout version; bumped when the standard pages change so existing installs migrate. */
+    var homeVer: Int get() = gi("homeVer", 0); set(v) = si("homeVer", v)
+    /** Tesla home split: "map" (small car panel), "balanced" or "car" (big car panel). */
+    var homeSplit: String get() = gs("homeSplit", "balanced"); set(v) = ss("homeSplit", v)
     /** Animations: page transitions, glowing background, spinning wheels. */
     var motion: Boolean get() = gb("motion", true); set(v) = sb("motion", v)
     var imperial: Boolean

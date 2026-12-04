@@ -272,6 +272,56 @@ class MapCard(private val a: MainActivity, showTurn: Boolean) : Card {
     }
 }
 
+/** One slim line above the dock: radio on the left, music with controls on the right. */
+class StripCard(private val a: MainActivity) : Card {
+    override val view: LinearLayout = a.hbox(12f)
+    private val rIcon = IconBtn(a, Ic.RADIO, 18f)
+    private val rText: TextView = a.label(15f, C.TEXT, F.medium)
+    private val mText: TextView = a.label(15f, C.TEXT, F.medium)
+    private val prev = IconBtn(a, Ic.PREV, 18f)
+    private val play = IconBtn(a, Ic.PLAY, 20f)
+    private val next = IconBtn(a, Ic.NEXT, 18f)
+
+    init {
+        view.background = cardBg()
+        view.pad(14f, 0f)
+        view.gravity = Gravity.CENTER_VERTICAL
+        val rSeg = a.hbox(10f)
+        rSeg.gravity = Gravity.CENTER_VERTICAL
+        rIcon.bgColor = 0; rIcon.sw = 0f
+        rSeg.addView(rIcon, lp(S.i(36), S.i(36)))
+        rSeg.addView(rText, lp(0, WRAP, 1f))
+        rSeg.setOnClickListener { a.show(MainActivity.Page.RADIO) }
+        view.addView(rSeg, lp(0, MATCH, 1f))
+        val div = View(a)
+        div.setBackgroundColor(C.BORDER)
+        view.addView(div, lp(S.i(1), MATCH).apply { topMargin = S.i(9); bottomMargin = S.i(9) })
+        val mSeg = a.hbox(8f)
+        mSeg.gravity = Gravity.CENTER_VERTICAL
+        mSeg.addView(mText, lp(0, WRAP, 1f))
+        for (b in listOf(prev, play, next)) { b.bgColor = C.CARD2; mSeg.addView(b, lp(S.i(36), S.i(36))) }
+        prev.setOnClickListener { MediaHub.prev(a); a.nudge() }
+        play.setOnClickListener { MediaHub.playPause(a); a.nudge() }
+        next.setOnClickListener { MediaHub.next(a); a.nudge() }
+        view.addView(mSeg, lp(0, MATCH, 1f))
+    }
+
+    override fun update() {
+        Radio.bind(a)
+        rIcon.set(fg = if (Radio.available && Radio.powered) C.accent else C.MUTED)
+        rText.put(when {
+            !Radio.available -> "Radio"
+            !Radio.powered -> "Radio off"
+            Radio.rdsPs.isNotEmpty() -> "${Radio.rdsPs} · ${Radio.freqText(Radio.band, Radio.freqKhz)}"
+            Radio.freqKhz > 0 -> Radio.freqText(Radio.band, Radio.freqKhz)
+            else -> "Radio"
+        })
+        val t = MediaHub.current
+        mText.put(if (t == null) "Nothing playing" else listOf(t.title, t.artist).filter { it.isNotEmpty() }.joinToString(" · "))
+        play.set(fg = C.ON_ACCENT, bg = C.accent, icon = if (t?.playing == true) Ic.PAUSE else Ic.PLAY)
+    }
+}
+
 class ClockCard(private val a: MainActivity) : Card {
     override val view: LinearLayout = a.vbox(6f)
     private val time: TextView = a.label(when (Skin.id) { Skin.GLASS -> 110f; Skin.LUX -> 124f; else -> 96f }, C.TEXT, F.display).tnum()
@@ -421,21 +471,23 @@ object HomePages {
         "hero" to "Drive hero (speed, clock, car)", "speed" to "Speed", "rpm" to "RPM dial", "trip" to "Trip computer",
         "nav" to "Next turn", "road" to "Road & next turn", "gauges" to "Engine gauges", "stats" to "Readouts (4 numbers)",
         "places" to "Quick destinations", "phone" to "Phone", "messages" to "Messages", "map" to "Map", "media" to "Music", "clock" to "Clock", "compass" to "Compass",
-        "radio" to "Radio", "car" to "Car care", "logo" to "Your logo",
+        "radio" to "Radio", "car" to "Car care", "logo" to "Your logo", "strip" to "Radio + music strip",
     )
     val LAYOUTS = linkedMapOf(
         "aurora" to "Hero — 1 big + 2 cards", "cockpit" to "Cockpit — 2 dials + 3 cards",
         "classic" to "Classic — 6 cards", "map" to "Big map — 3 cards", "grid" to "Grid — 4 cards",
+        "tesla" to "Tesla — car + big map + strip",
         "duo" to "Two halves — 2 cards", "dash" to "Column — 3 cards",
     )
 
-    fun slots(layout: String) = when (layout) { "classic" -> 6; "map" -> 3; "grid" -> 4; "duo" -> 2; "cockpit" -> 5; else -> 3 }
+    fun slots(layout: String) = when (layout) { "classic" -> 6; "map" -> 3; "grid" -> 4; "duo" -> 2; "cockpit" -> 5; "tesla" -> 3; else -> 3 }
 
     fun defaults(layout: String): List<String> = when (layout) {
         "aurora" -> listOf("hero", "nav", "media")
         "cockpit" -> listOf("rpm", "nav", "media", "stats", "speed")
         "classic" -> listOf("speed", "trip", "road", "gauges", "map", "media")
         "map" -> listOf("speed", "media", "map")
+        "tesla" -> listOf("hero", "map", "strip")
         "grid" -> listOf("speed", "media", "clock", "car")
         "duo" -> listOf("road", "media")
         else -> listOf("speed", "road", "media")
@@ -445,7 +497,7 @@ object HomePages {
     fun standard(): MutableList<PageCfg> {
         fun pg(l: String) = PageCfg(l, defaults(l).toMutableList())
         return when (Skin.id) {
-            Skin.TESLA -> mutableListOf(PageCfg("aurora", mutableListOf("hero", "radio", "media")), pg("map"), pg("classic"))
+            Skin.TESLA -> mutableListOf(PageCfg("tesla", mutableListOf("hero", "map", "strip")), PageCfg("aurora", mutableListOf("hero", "radio", "media")), pg("classic"))
             Skin.GLASS -> mutableListOf(pg("aurora"), pg("map"), pg("classic"))
             Skin.SPORT, Skin.NEON -> mutableListOf(pg("cockpit"), pg("map"), pg("classic"))
             Skin.LUX -> mutableListOf(pg("aurora"), pg("map"), pg("classic"))
@@ -471,6 +523,12 @@ object HomePages {
                 }
             }
         } catch (_: Exception) {}
+        if (Prefs.homeVer < 2 && Skin.id == Skin.TESLA) {
+            val oldStd = listOf("aurora:hero,radio,media", "map:" + defaults("map").joinToString(","), "classic:" + defaults("classic").joinToString(","))
+            val cur = out.map { it.layout + ":" + it.cards.joinToString(",") }
+            if (out.isEmpty() || cur == oldStd) { out.clear(); out.addAll(standard()); save(out) }
+            Prefs.homeVer = 2
+        }
         if (out.isEmpty()) out.addAll(standard())
         return out
     }
@@ -510,6 +568,7 @@ class HomePage(private val a: MainActivity, val index: Int, portrait: Boolean, c
                     type == "gauges" -> GaugesCard(a)
                     type == "map" -> MapCard(a, showTurn)
                     type == "media" -> MediaCard(a, false, roomy)
+                    type == "strip" -> StripCard(a)
                     type == "radio" -> RadioCard(a)
                     type == "clock" -> ClockCard(a)
                     type == "compass" -> CompassCard(a)
@@ -533,6 +592,11 @@ class HomePage(private val a: MainActivity, val index: Int, portrait: Boolean, c
                 else row(v[0] to 350f, col(v[1] to 150f, v[2] to 200f, v[3] to 110f) to 500f, v[4] to 350f)
             "map" -> if (portrait) col(row(v[0] to 1f, v[1] to 1f) to 260f, v[2] to 820f)
                 else row(col(v[0] to 340f, v[1] to 260f) to 330f, v[2] to 906f)
+            "tesla" -> run {
+                val leftW = when (Prefs.homeSplit) { "map" -> 340f; "car" -> 520f; else -> 424f }
+                if (portrait) col(v[0] to 300f, v[1] to 620f, v[2] to 54f)
+                else col(row(v[0] to leftW, v[1] to (1248f - leftW)) to 1f, v[2] to 54f)
+            }
             "grid" -> col(row(v[0] to 1f, v[1] to 1f) to 1f, row(v[2] to 1f, v[3] to 1f) to 1f)
             "duo" -> if (portrait) col(v[0] to 1f, v[1] to 1f) else row(v[0] to 1f, v[1] to 1f)
             "dash" -> if (portrait) col(v[0] to 1f, v[1] to 1f, v[2] to 1f) else row(v[0] to 1f, v[1] to 1f, v[2] to 1f)

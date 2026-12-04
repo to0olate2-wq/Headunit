@@ -136,6 +136,10 @@ class SourcesPage(private val a: MainActivity, portrait: Boolean, private val w:
             })
         row("Units", segmented(listOf("Metric", "Imperial"), { if (Prefs.imperial) 1 else 0 }) { i -> Prefs.imperial = i == 1; a.rebuild() })
         row("Full screen (hide system bars)", segmented(listOf("Off", "On"), { if (Prefs.fullscreen) 1 else 0 }) { i -> Prefs.fullscreen = i == 1; a.applyFullscreen() })
+        row("Home screen panels (car vs map size on the Tesla page)",
+            segmented(listOf("Big map", "Balanced", "Big car"), { listOf("map", "balanced", "car").indexOf(Prefs.homeSplit).coerceAtLeast(0) }) { i ->
+                Prefs.homeSplit = listOf("map", "balanced", "car")[i]; a.rebuild()
+            })
 
         // apps and data
         row("Radio app (Automatic = find the unit's own tuner)",
