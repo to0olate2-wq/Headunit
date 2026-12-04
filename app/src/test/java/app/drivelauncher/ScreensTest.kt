@@ -293,6 +293,20 @@ class ScreensTest {
         act.showHome(0); Thread.sleep(1500); Gps.lastFix = SystemClock.elapsedRealtime(); save(act, "$name-tesla-home1")
         act.showHome(1); Thread.sleep(1500); Gps.lastFix = SystemClock.elapsedRealtime(); save(act, "$name-tesla-home2")
         act.show(MainActivity.Page.RADIO); save(act, "$name-tesla-radio")
+        run {
+            val spm = org.robolectric.Shadows.shadowOf(act.packageManager)
+            val li = android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_LAUNCHER)
+            for (n in listOf("Maps", "Spotify", "YouTube", "Phone", "WhatsApp", "Camera", "Radio", "Files", "Browser", "Clock", "Weather", "Calculator", "Podcasts", "Calendar")) {
+                val ri = android.content.pm.ResolveInfo()
+                ri.activityInfo = android.content.pm.ActivityInfo().apply {
+                    packageName = "demo." + n.lowercase(); name = "demo." + n.lowercase() + ".Main"
+                    applicationInfo = android.content.pm.ApplicationInfo().apply { packageName = "demo." + n.lowercase(); nonLocalizedLabel = n }
+                    nonLocalizedLabel = n
+                }
+                ri.nonLocalizedLabel = n
+                spm.addResolveInfoForIntent(li, ri)
+            }
+        }
         act.show(MainActivity.Page.APPS); save(act, "$name-tesla-apps")
         act.show(MainActivity.Page.SOURCES); save(act, "$name-tesla-settings")
         if (full) navShots("tesla")
