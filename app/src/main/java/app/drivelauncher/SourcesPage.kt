@@ -163,6 +163,7 @@ class SourcesPage(private val a: MainActivity, portrait: Boolean, private val w:
             dynButton({ if (Prefs.radioApp.isEmpty()) "Automatic" else Apps.label(a, Prefs.radioApp) }) {
                 a.chooseApp("Radio app", listOf("Automatic" to "")) { Prefs.radioApp = it }
             })
+        row("Radio diagnostics (finds how to control the unit's radio, then photograph it)", button("Open").apply { setOnClickListener { RadioDiag.show(a) } })
         row("Offline maps for the built-in navigation (works without internet)",
             dynButton({ OfflineMaps.files(a).size.let { if (it == 0) "Add a map" else "$it map" + (if (it > 1) "s" else "") } }) { NavPage.manageMaps(a) })
         row("Saved places (Home, Work and your own)", button("Edit places").apply { setOnClickListener { Places.manage(a) } })
