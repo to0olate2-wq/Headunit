@@ -497,7 +497,7 @@ object HomePages {
     fun standard(): MutableList<PageCfg> {
         fun pg(l: String) = PageCfg(l, defaults(l).toMutableList())
         return when (Skin.id) {
-            Skin.TESLA -> mutableListOf(PageCfg("tesla", mutableListOf("hero", "map", "strip")), PageCfg("aurora", mutableListOf("hero", "radio", "media")), pg("classic"))
+            Skin.TESLA -> mutableListOf(PageCfg("tesla", mutableListOf("hero", "map", "strip")), PageCfg("aurora", mutableListOf("hero", "radio", "media")))
             Skin.GLASS -> mutableListOf(pg("aurora"), pg("map"), pg("classic"))
             Skin.SPORT, Skin.NEON -> mutableListOf(pg("cockpit"), pg("map"), pg("classic"))
             Skin.LUX -> mutableListOf(pg("aurora"), pg("map"), pg("classic"))
@@ -528,6 +528,13 @@ object HomePages {
             val cur = out.map { it.layout + ":" + it.cards.joinToString(",") }
             if (out.isEmpty() || cur == oldStd) { out.clear(); out.addAll(standard()); save(out) }
             Prefs.homeVer = 2
+        }
+        if (Prefs.homeVer < 3 && Skin.id == Skin.TESLA) {
+            // Tesla now has two pages. Trim the old third page only when the pages are still the untouched standard ones.
+            val old3 = listOf("tesla:hero,map,strip", "aurora:hero,radio,media", "classic:" + defaults("classic").joinToString(","))
+            val cur = out.map { it.layout + ":" + it.cards.joinToString(",") }
+            if (cur == old3) { out.removeAt(2); save(out) }
+            Prefs.homeVer = 3
         }
         if (out.isEmpty()) out.addAll(standard())
         return out

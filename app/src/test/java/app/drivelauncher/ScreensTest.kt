@@ -268,6 +268,22 @@ class ScreensTest {
         act.rebuild()
         act.showHome(0); Thread.sleep(1500); Gps.lastFix = SystemClock.elapsedRealtime(); save(act, "$name-classic-home1")
         if (full) { act.showHome(2); save(act, "$name-classic-home3") }
+        val navShots = { sk: String ->
+        act.show(MainActivity.Page.NAV); save(act, "$name-$sk-nav-search")
+        run {
+            val la = Gps.lat.takeIf { !it.isNaN() } ?: 13.7563; val lo = Gps.lon.takeIf { !it.isNaN() } ?: 100.5018
+            val pts = ArrayList<DoubleArray>()
+            for (i in 0..12) pts.add(doubleArrayOf(la, lo + i * 0.0009))
+            for (i in 1..12) pts.add(doubleArrayOf(la - i * 0.0009, lo + 12 * 0.0009))
+            val r = Route(pts, listOf(Maneuver(la, lo, "depart", "", 0, "Sukhumvit Road"),
+                Maneuver(la, lo + 12 * 0.0009, "turn", "right", 0, "Soi Asok"),
+                Maneuver(pts.last()[0], pts.last()[1], "arrive", "", 0, "")), 2600.0, 420.0, "online")
+            Guide.setForTest(act, Dest("Central Embassy", "Ploenchit Road", pts.last()[0], pts.last()[1]), r, 700.0)
+            act.show(MainActivity.Page.NAV); save(act, "$name-$sk-nav-driving")
+            act.showHome(0); save(act, "$name-$sk-nav-home")
+            Guide.stop()
+        }
+        }
         // ---- Tesla (default theme): home with the radio card, the Radio screen, settings
         Prefs.skin = Skin.TESLA
         Prefs.pages = "" // the theme's standard pages: hero + radio + music
@@ -276,6 +292,7 @@ class ScreensTest {
         act.showHome(1); Thread.sleep(1500); Gps.lastFix = SystemClock.elapsedRealtime(); save(act, "$name-tesla-home2")
         act.show(MainActivity.Page.RADIO); save(act, "$name-tesla-radio")
         act.show(MainActivity.Page.SOURCES); save(act, "$name-tesla-settings")
+        if (full) navShots("tesla")
         CarArt.Mode.force = false; act.showHome(0); save(act, "$name-tesla-parked"); CarArt.Mode.force = null
         CarArt.Mode.force = true; act.showHome(0); Thread.sleep(700); save(act, "$name-tesla-driving"); CarArt.Mode.force = null
         Prefs.carBody = "s3"; Prefs.carPhoto = false; Prefs.carPreset = ""; CarArt.reset()
