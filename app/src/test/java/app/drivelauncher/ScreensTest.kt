@@ -293,6 +293,7 @@ class ScreensTest {
         act.showHome(0); Thread.sleep(1500); Gps.lastFix = SystemClock.elapsedRealtime(); save(act, "$name-tesla-home1")
         act.showHome(1); Thread.sleep(1500); Gps.lastFix = SystemClock.elapsedRealtime(); save(act, "$name-tesla-home2")
         act.show(MainActivity.Page.RADIO); save(act, "$name-tesla-radio")
+        act.show(MainActivity.Page.APPS); save(act, "$name-tesla-apps")
         act.show(MainActivity.Page.SOURCES); save(act, "$name-tesla-settings")
         if (full) navShots("tesla")
         CarArt.Mode.force = false; act.showHome(0); save(act, "$name-tesla-parked"); CarArt.Mode.force = null
