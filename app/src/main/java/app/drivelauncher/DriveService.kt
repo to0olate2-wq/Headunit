@@ -54,6 +54,7 @@ class DriveService : Service() {
                 Trips.tick()
                 Overlay.update(this@DriveService)
                 BreakReminder.tick(this@DriveService)
+                SpeedCams.tick(this@DriveService)
                 Backup.auto(this@DriveService)
             } catch (e: Exception) {
                 Diag.log("service tick: ${e.javaClass.simpleName} ${e.message}")

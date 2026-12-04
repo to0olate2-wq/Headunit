@@ -147,6 +147,8 @@ class SourcesPage(private val a: MainActivity, portrait: Boolean, private val w:
             segmented(listOf("Auto", "Day", "Night"), { listOf("auto", "day", "night").indexOf(Prefs.theme) }) { i ->
                 Prefs.theme = listOf("auto", "day", "night")[i]; a.applyTheme()
             })
+        row("Speed camera alerts (fixed cameras, works offline)", segmented(listOf("Off", "On"), { if (Prefs.speedCams) 1 else 0 }) { i -> Prefs.speedCams = i == 1 })
+        row("Camera data: \u00a9 OpenStreetMap contributors (ODbL), UAE fixed cameras via speedcams.world. Volunteer data: new and mobile cameras can be missing, removed ones can be listed.")
         row("Units", segmented(listOf("Metric", "Imperial"), { if (Prefs.imperial) 1 else 0 }) { i -> Prefs.imperial = i == 1; a.rebuild() })
         row("Full screen (hide system bars)", segmented(listOf("Off", "On"), { if (Prefs.fullscreen) 1 else 0 }) { i -> Prefs.fullscreen = i == 1; a.applyFullscreen() })
         row("Map angle while navigating (Tilted looks like Google Maps; Flat is lighter if the screen is slow)", segmented(listOf("Flat", "Tilted"), { if (Prefs.mapTilt) 1 else 0 }) { i -> Prefs.mapTilt = i == 1 })

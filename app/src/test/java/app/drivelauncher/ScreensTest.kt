@@ -307,6 +307,13 @@ class ScreensTest {
                 spm.addResolveInfoForIntent(li, ri)
             }
         }
+        run {
+            SpeedCams.load(act)
+            val c = SpeedCams.all.first { it.limit == 100 }
+            Gps.lat = c.lat - 0.0045; Gps.lon = c.lon; Gps.bearing = 0f; Gps.speedKmh = 92f; Gps.lastFix = SystemClock.elapsedRealtime()
+            SpeedCams.tick(act); act.showHome(0); idle(); save(act, "$name-tesla-speedcam")
+            Notices.clear("speedcam")
+        }
         act.show(MainActivity.Page.APPS); save(act, "$name-tesla-apps")
         act.show(MainActivity.Page.SOURCES); save(act, "$name-tesla-settings")
         if (full) navShots("tesla")
