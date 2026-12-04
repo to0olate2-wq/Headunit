@@ -119,12 +119,6 @@ object Radio {
         } catch (_: Exception) {}
     }
 
-    /** True when the unit has no tuner service and no radio app: the Radio cards are then replaced. */
-    fun noRadio(ctx: Context): Boolean {
-        val b = bridge
-        return lastBindTry != 0L && b != null && !b.bound && !available && findRadioApp(ctx) == null
-    }
-
     // ---------------------------------------------------------------- lifecycle
 
     /** Bind to the unit's tuner service. Retries at most every 30 s on units without it. */

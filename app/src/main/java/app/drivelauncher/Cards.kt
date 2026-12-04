@@ -282,21 +282,19 @@ class StripCard(private val a: MainActivity) : Card {
     private val prev = IconBtn(a, Ic.PREV, 18f)
     private val play = IconBtn(a, Ic.PLAY, 20f)
     private val next = IconBtn(a, Ic.NEXT, 18f)
-    private val rSegment = a.hbox(10f)
-    private val divider = View(a)
 
     init {
         view.background = cardBg()
         view.pad(14f, 0f)
         view.gravity = Gravity.CENTER_VERTICAL
-        val rSeg = rSegment
+        val rSeg = a.hbox(10f)
         rSeg.gravity = Gravity.CENTER_VERTICAL
         rIcon.bgColor = 0; rIcon.sw = 0f
         rSeg.addView(rIcon, lp(S.i(36), S.i(36)))
         rSeg.addView(rText, lp(0, WRAP, 1f))
         rSeg.setOnClickListener { a.show(MainActivity.Page.RADIO) }
         view.addView(rSeg, lp(0, MATCH, 1f))
-        val div = divider
+        val div = View(a)
         div.setBackgroundColor(C.BORDER)
         view.addView(div, lp(S.i(1), MATCH).apply { topMargin = S.i(9); bottomMargin = S.i(9) })
         val mSeg = a.hbox(8f)
@@ -311,10 +309,6 @@ class StripCard(private val a: MainActivity) : Card {
 
     override fun update() {
         Radio.bind(a)
-        // no tuner and no radio app on this unit: show only the music half
-        val none = Radio.noRadio(a)
-        rSegment.visibility = if (none) View.GONE else View.VISIBLE
-        divider.visibility = if (none) View.GONE else View.VISIBLE
         rIcon.set(fg = if (Radio.available && Radio.powered) C.accent else C.MUTED)
         rText.put(when {
             !Radio.available -> "Radio"
@@ -596,7 +590,7 @@ class HomePage(private val a: MainActivity, val index: Int, portrait: Boolean, c
                     type == "map" -> MapCard(a, showTurn)
                     type == "media" -> MediaCard(a, false, roomy)
                     type == "strip" -> StripCard(a)
-                    type == "radio" -> { Radio.bind(a); if (Radio.noRadio(a)) RoadCard(a) else RadioCard(a) }
+                    type == "radio" -> RadioCard(a)
                     type == "clock" -> ClockCard(a)
                     type == "compass" -> CompassCard(a)
                     type == "car" -> CarCareCard(a)
