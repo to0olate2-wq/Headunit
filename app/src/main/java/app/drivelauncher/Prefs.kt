@@ -62,6 +62,8 @@ object Prefs {
     var carPhoto: Boolean get() = gb("carPhoto", false); set(v) = sb("carPhoto", v)
     /** Bundled real-car photo preset: "", "white", "blue" or "silver" (assets/car/sonata_<preset>.png). */
     var carPreset: String get() = gs("carPreset", "white"); set(v) = ss("carPreset", v)
+    /** Rendered home car body: "" = the sportback, "s3" = the 2015 Sonata 3D model (assets/car/s3/). */
+    var carBody: String get() = gs("carBody", "s3"); set(v) = ss("carBody", v)
     /** Home layout version; bumped when the standard pages change so existing installs migrate. */
     var homeVer: Int get() = gi("homeVer", 0); set(v) = si("homeVer", v)
     /** Tesla home split: "map" (small car panel), "balanced" or "car" (big car panel). */

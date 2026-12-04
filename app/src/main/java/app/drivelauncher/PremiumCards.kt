@@ -206,6 +206,13 @@ object CarArt {
         head = floatArrayOf(4.97f, 0.66f), tail = floatArrayOf(0.03f, 0.935f), parkContact = 0.90f,
     )
 
+    // the 2015 Sonata GLB (tools/car3d/glbcar.js window.meta + compose.py parked_meta)
+    private val SONATA = Body(
+        x0 = -0.05f, x1 = 4.905f, y0 = -0.02f, y1 = 1.5836f,
+        wheels = floatArrayOf(1.0723f, 3.8925f), wy = 0.3521f, wheelHalf = 0.3521f,
+        head = floatArrayOf(4.72f, 0.81f), tail = floatArrayOf(0.10f, 0.95f), parkContact = 0.873f,
+    )
+
     /** Geometry of the body whose pictures are loaded right now. */
     private var body = PREMIUM
 
@@ -296,13 +303,15 @@ object CarArt {
     } catch (e: Exception) { Diag.log("car picture $name: ${e.message}"); null }
 
     private fun load() {
-        val k = Prefs.carColor
+        val k = Prefs.carBody + "/" + Prefs.carColor
         if (k == bodyKey) return
         bodyKey = k
-        val c = if (k in COLORS) k else "silver"
-        side = asset("car/side_$c.webp")
-        parked = asset("car/parked_$c.webp")
-        if (wheel == null) wheel = asset("car/wheel.webp")
+        val c = if (Prefs.carColor in COLORS) Prefs.carColor else "silver"
+        val dir = if (Prefs.carBody == "s3") "car/s3" else "car"
+        body = if (Prefs.carBody == "s3") SONATA else PREMIUM
+        side = asset("$dir/side_$c.webp")
+        parked = asset("$dir/parked_$c.webp")
+        wheel = asset("$dir/wheel.webp")
     }
 
     private fun photoBitmap(): android.graphics.Bitmap? {

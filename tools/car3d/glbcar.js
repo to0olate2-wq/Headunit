@@ -93,7 +93,7 @@ src.updateMatrixWorld(true);
 b = new THREE.Box3().setFromObject(src); size = b.getSize(new THREE.Vector3());
 const s0 = TARGET_L / size.x;
 src.scale.setScalar(s0);
-const FLIP = true;   // model nose faces -x (check visually per model); true turns it to face +x
+const FLIP = false;   // model nose faces -x (check visually per model); true turns it to face +x
 if (FLIP) src.rotateY(Math.PI);
 src.updateMatrixWorld(true);
 b = new THREE.Box3().setFromObject(src);
@@ -116,7 +116,35 @@ function wheelNodes() {
   return outer.filter((w, i) => { const s = new THREE.Box3().setFromObject(w).getSize(new THREE.Vector3()); const r = Math.max(s.x, s.y) / 2; return med === 0 || Math.abs(r - med) / med < 0.15; });
 }
 function isDesc(o, p) { for (let q = o.parent; q; q = q.parent) if (q === p) return true; return false; }
-const wheels = wheelNodes();
+
+// Some models (this Sonata) ship the wheel as separate top-level rim/tire/hubcap groups.
+// Cluster those into synthetic assemblies so hide/show and the face-on render treat them as one wheel.
+(function buildWheelAssemblies() {
+  const partRe = /^(wheel|tire|tyre|hubcap)[_ ]/i;
+  const parts = [];
+  src.traverse(o => { if (partRe.test(o.name) && !/steer/i.test(o.name)) parts.push(o); });
+  const tops = parts.filter(o => !parts.some(p => p !== o && isDesc(o, p)));
+  if (tops.length < 3) return;   // already single groups, or nothing to merge
+  const clusters = [];
+  for (const t of tops) {
+    const c = new THREE.Box3().setFromObject(t).getCenter(new THREE.Vector3());
+    let cl = clusters.find(k => Math.abs(k.x - c.x) < 0.6 && Math.abs(k.z - c.z) < 0.6);
+    if (!cl) { cl = { x: c.x, z: c.z, nodes: [] }; clusters.push(cl); }
+    cl.nodes.push(t);
+  }
+  clusters.forEach((cl, i) => {
+    const g = new THREE.Group(); g.name = 'wasm_' + i;
+    src.add(g); src.updateMatrixWorld(true);
+    cl.nodes.forEach(n => g.attach(n));
+  });
+  src.updateMatrixWorld(true);
+})();
+
+const wheels = (() => {
+  const asm = [];
+  src.traverse(o => { if (/^wasm_/.test(o.name)) asm.push(o); });
+  return asm.length ? asm : wheelNodes();
+})();
 const wstats = wheels.map(w => {
   const wb = new THREE.Box3().setFromObject(w), wc = wb.getCenter(new THREE.Vector3()), ws = wb.getSize(new THREE.Vector3());
   return { node: w, x: wc.x, z: wc.z, r: Math.max(ws.x, ws.y) / 2, cy: wc.y };
@@ -148,7 +176,11 @@ function wheelWells() {
 }
 
 function bodyMeshes() {
-  // main painted shell: prefer a node named body*/paint*, else the mesh with the most triangles
+  // main painted shell: prefer meshes whose MATERIAL is the car paint (glTF mesh names are often generic),
+  // then a node named body*/paint*, else the mesh with the most triangles
+  const byMat = [];
+  src.traverse(o => { if (o.isMesh && [].concat(o.material).some(m => /paint/i.test((m && m.name) || ''))) byMat.push(o); });
+  if (byMat.length) return byMat;
   let named = null;
   src.traverse(o => { if (!named && o.isMesh && /body|paint/i.test(o.name)) named = o; });
   if (named) return [named];
@@ -169,6 +201,9 @@ function carGroup(paint, opts) {
   grp.updateMatrixWorld(true);
   if (!opts.wheels) {
     grp.traverse(o => { if (wheels.some(w => w.name === o.name)) o.visible = false; });
+    // chassis hardware that pokes past the arches or below the rocker: never part of the side silhouette
+    const HIDE = /suspension|strut|brake|swaybar|lowerarm|upperarm|trailingarm|coilover|tierod|halfshaft|subframe|steering|_hub_|exhaust|engine|transmission|intake|radiator|engbay|underbody/i;
+    grp.traverse(o => { if (HIDE.test(o.name)) o.visible = false; });
     // hide anything sitting wholly inside a wheel arch (suspension, brakes), whatever it is named
     const R2 = Math.pow(ARCH_R + 0.30, 2), tmp = new THREE.Box3();
     grp.traverse(o => {
