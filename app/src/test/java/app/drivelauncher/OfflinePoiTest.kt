@@ -47,12 +47,35 @@ class OfflinePoiTest {
         assertEquals(listOf("Dubai Mall", "Dubai Mall Cinema Parking P5", "Dubai Marina Mall"), hits.map { it.name })
     }
 
-    @Test fun rankHitsListsANameOnce() {
-        val near = mall
-        val far = Dest("Dubai Mall", "amenity parking", 25.4, 55.5)
-        val hits = OfflinePoi.rankHits("dubai mall", listOf(far, near), 25.19, 55.27)
+    @Test fun rankHitsListsOnePlaceOnce() {
+        // the mall and its own entrance a few hundred metres away, same name: one hit, the nearer one
+        val entrance = Dest("Dubai Mall", "amenity parking", 25.1995, 55.2770)
+        val hits = OfflinePoi.rankHits("dubai mall", listOf(entrance, mall), 25.19, 55.27)
         assertEquals(1, hits.size)
-        assertEquals("tourism shopping center", hits[0].detail) // the nearer one won
+        assertEquals("tourism shopping center", hits[0].detail)
+    }
+
+    @Test fun rankHitsKeepsEveryBranchOfAChain() {
+        val far = Dest("ENOC", "amenity fuel", 25.30, 55.37)
+        val near = Dest("ENOC", "amenity fuel", 25.10, 55.17)
+        val mid = Dest("ENOC", "amenity fuel", 25.20, 55.27)
+        val hits = OfflinePoi.rankHits("enoc", listOf(far, near, mid), 25.11, 55.18)
+        assertEquals(listOf(25.10, 25.20, 25.30), hits.map { it.lat }) // all three, nearest first
+    }
+
+    @Test fun rankHitsMatchesTheArabicName() {
+        val hits = OfflinePoi.rankHits("دبي مول", listOf(mall, szr), 25.19, 55.27, listOf("دبي مول", "شارع الشيخ زايد"))
+        assertEquals(listOf("Dubai Mall"), hits.map { it.name })
+        // an Arabic-only place (no English name) is its own name
+        val shop = Dest("بقالة النور", "shop convenience", 25.2, 55.27)
+        assertEquals(1, OfflinePoi.rankHits("بقالة", listOf(shop), 25.19, 55.27).size)
+    }
+
+    @Test fun likeFallbackAlsoChecksTheArabicName() {
+        val (where, args) = OfflinePoi.likeWhere("دبي مول", withAlt = true)
+        assertEquals("(lower(name) LIKE ? OR alt LIKE ?) AND (lower(name) LIKE ? OR alt LIKE ?)", where)
+        assertEquals(listOf("%دبي%", "%دبي%", "%مول%", "%مول%"), args)
+        assertEquals(listOf("دبي", "مول"), OfflinePoi.tokens("دبي مول"))
     }
 
     @Test fun rankHitsCapsAndDropsNonMatches() {

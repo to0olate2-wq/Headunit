@@ -41,7 +41,10 @@ class RadioPage(private val a: MainActivity, portrait: Boolean) {
         isFocusable = true
         contentDescription = "Preset ${i + 1}"
         setOnClickListener {
-            Radio.presets(Radio.band)[i]?.let { Radio.recallPreset(it); a.nudge() }
+            Radio.presets(Radio.band)[i]?.let { p ->
+                Radio.recallPreset(p)?.let { msg -> android.widget.Toast.makeText(a, msg, android.widget.Toast.LENGTH_SHORT).show() }
+                a.nudge()
+            }
         }
         setOnLongClickListener {
             if (Radio.freqKhz > 0) {

@@ -137,6 +137,7 @@ object Radio {
         stepJob?.interrupt(); stepJob = null
         bridge?.unbind()
         available = false; powered = false
+        lastBindTry = 0L // the next bind() connects at once (not 30 s later)
     }
 
     // ---------------------------------------------------------------- commands
@@ -195,16 +196,20 @@ object Radio {
         }
     }
 
-    /** Tune to a stored preset by stepping the tuner onto its exact frequency. */
-    fun recallPreset(p: Preset) {
+    /**
+     * Tune to a stored preset by stepping the tuner onto its exact frequency.
+     * Returns a sentence for the owner when it can't (null = tuning started or already there).
+     */
+    fun recallPreset(p: Preset): String? {
         stepJob?.interrupt()
         val target = clampToGrid(band, p.freqKhz)
-        rdsPs = ""; rdsRt = ""
         val b = bridge
-        if (b == null || !b.bound || !available) return
-        // start from the last tuner-confirmed frequency when we have one
-        val start = clampToGrid(band, if (freqKhz > 0) freqKhz else return)
-        if (start == target) return
+        if (b == null || !b.bound || !available) return "Presets need the unit's tuner, which didn't answer"
+        // start from the last tuner-confirmed frequency: without it the steps would land on the wrong station
+        if (freqKhz <= 0) return "Tap Seek once first, then the preset"
+        val start = clampToGrid(band, freqKhz)
+        if (start == target) return null
+        rdsPs = ""; rdsRt = ""
         stepJob = Thread {
             var cur = start
             var guard = 0
@@ -215,6 +220,7 @@ object Radio {
                 }
             } catch (_: InterruptedException) {}
         }.also { it.isDaemon = true; it.start() }
+        return null
     }
 
     // ---------------------------------------------------------------- updates from the tuner

@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Build an offline search index (SQLite + FTS5) for the launcher from an OSM .pbf extract.
 
-English names only: name:en wins, else a Latin-script name, else the feature is skipped.
+Names: name:en wins, else a Latin-script name, else the Arabic name (name:ar or an Arabic-script name).
+The Arabic name is also kept in a second column (alt), so typing in Arabic finds places that have an
+English name too. Features with neither are skipped. Index format 2 (the launcher reads 1 and 2).
 POIs (amenity/shop/tourism/...), places (city/suburb/...) and named streets are kept.
 Streets are collapsed to one row per name per ~1 km cell, with a representative point.
 
@@ -33,6 +35,23 @@ def latin(s: str) -> bool:
     return lat * 100 >= len(letters) * 80
 
 
+def arabic(s: str) -> bool:
+    """Mostly Arabic-script letters."""
+    letters = [c for c in s if c.isalpha()]
+    if not letters:
+        return False
+    ar = sum(1 for c in letters if "ARABIC" in unicodedata.name(c, ""))
+    return ar * 100 >= len(letters) * 80
+
+
+def arabic_name(tags) -> str:
+    for k in ("name:ar", "name"):
+        v = (tags.get(k) or "").strip()
+        if v and arabic(v):
+            return v
+    return ""
+
+
 def english_name(tags) -> str:
     en = tags.get("name:en") or tags.get("int_name") or ""
     if en and latin(en):
@@ -61,28 +80,31 @@ class Collect(osmium.SimpleHandler):
         self.rows = {}  # (name, kind, cell) -> (name, kind, detail, lat, lon)
 
     def add(self, tags, lat, lon):
-        name = english_name(tags)
+        alt = arabic_name(tags)
+        name = english_name(tags) or alt
+        if name == alt:
+            alt = ""
         if not name or len(name) < 2:
             return
         kind, det = kind_detail(tags)
         if kind is None:
             return
         detail = tags.get("addr:city") or tags.get("is_in") or ""
-        if not latin(detail):
+        if not (latin(detail) or arabic(detail)):
             detail = det if det and latin(det) else ""
         if kind == "street":
             cell = (round(lat, 2), round(lon, 2))  # one row per street name per ~1 km
-            self.rows.setdefault((name.lower(), kind, cell), (name, kind, detail, lat, lon))
+            self.rows.setdefault((name.lower(), kind, cell), (name, kind, detail, lat, lon, alt))
         else:
             self.rows.setdefault((name.lower(), kind, round(lat, 5), round(lon, 5)),
-                                 (name, kind, detail, lat, lon))
+                                 (name, kind, detail, lat, lon, alt))
 
     def node(self, n):
-        if "name" in n.tags or "name:en" in n.tags:
+        if "name" in n.tags or "name:en" in n.tags or "name:ar" in n.tags:
             self.add(n.tags, n.location.lat, n.location.lon)
 
     def way(self, w):
-        if not ("name" in w.tags or "name:en" in w.tags):
+        if not ("name" in w.tags or "name:en" in w.tags or "name:ar" in w.tags):
             return
         kind, _ = kind_detail(w.tags)
         if kind is None:
@@ -113,15 +135,15 @@ def main():
     db.execute("PRAGMA journal_mode=OFF")
     db.execute("PRAGMA synchronous=OFF")
     db.execute("CREATE TABLE poi(id INTEGER PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL,"
-               " detail TEXT NOT NULL DEFAULT '', lat REAL NOT NULL, lon REAL NOT NULL)")
-    db.executemany("INSERT INTO poi(name, kind, detail, lat, lon) VALUES (?,?,?,?,?)", c.rows.values())
-    db.execute("CREATE VIRTUAL TABLE poi_fts USING fts5(name, content='poi', content_rowid='id')")
+               " detail TEXT NOT NULL DEFAULT '', lat REAL NOT NULL, lon REAL NOT NULL, alt TEXT NOT NULL DEFAULT '')")
+    db.executemany("INSERT INTO poi(name, kind, detail, lat, lon, alt) VALUES (?,?,?,?,?,?)", c.rows.values())
+    db.execute("CREATE VIRTUAL TABLE poi_fts USING fts5(name, alt, content='poi', content_rowid='id')")
     db.execute("INSERT INTO poi_fts(poi_fts) VALUES ('rebuild')")
     db.execute("CREATE INDEX poi_kind ON poi(kind)")
     db.execute("CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT)")
     import datetime, os
     db.executemany("INSERT INTO meta VALUES (?,?)", [
-        ("format", "1"),
+        ("format", "2"),
         ("source", os.path.basename(src)),
         ("built", datetime.date.today().isoformat()),
         ("rows", str(len(c.rows))),

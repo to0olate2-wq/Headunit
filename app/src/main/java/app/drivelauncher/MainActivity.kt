@@ -422,7 +422,9 @@ open class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
-        Radio.unbind()
+        // The tuner link is shared by the whole app: the split-screen dashboard closing, or the launcher being
+        // rebuilt, must not cut the radio off. Only the real launcher going away for good lets it go.
+        if (!dashMode && isFinishing) Radio.unbind()
         super.onDestroy()
     }
 

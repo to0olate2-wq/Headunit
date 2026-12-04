@@ -15,6 +15,10 @@ import java.io.FileOutputStream
 object PoiSearch {
     private var db: SQLiteDatabase? = null
     private var broken = false
+    /** Index format 2 (tools/build-poi-index.py, Dec 2026) adds an Arabic name column `alt`. */
+    private var hasAlt = false
+    /** Nearby search box around the car: about ±55 km. */
+    private const val NEAR_DEG = 0.5
 
     fun dir(ctx: Context): File = File(ctx.getExternalFilesDir(null) ?: ctx.filesDir, "search").apply { mkdirs() }
     fun file(ctx: Context): File = File(dir(ctx), OfflinePoi.FILE_NAME)
@@ -46,9 +50,11 @@ object PoiSearch {
         return try {
             val d = SQLiteDatabase.openDatabase(f.path, null, SQLiteDatabase.OPEN_READONLY)
             // refuse anything that is not our index (wrong file renamed to poi.db)
-            d.rawQuery("SELECT value FROM meta WHERE key='format'", null).use { c ->
-                if (!c.moveToFirst() || c.getString(0) != "1") throw java.io.IOException("not a search index")
+            val format = d.rawQuery("SELECT value FROM meta WHERE key='format'", null).use { c ->
+                if (c.moveToFirst()) c.getString(0) else ""
             }
+            if (format != "1" && format != "2") throw java.io.IOException("not a search index")
+            hasAlt = format == "2"
             db = d
             d
         } catch (e: Exception) {
@@ -62,34 +68,63 @@ object PoiSearch {
     fun search(ctx: Context, q: String, lat: Double, lon: Double): List<Dest> {
         val d = open(ctx) ?: return emptyList()
         if (OfflinePoi.tokens(q).isEmpty()) return emptyList()
-        val rows = try { queryFts(d, q) } catch (e: Exception) {
+        val rows = Rows()
+        try {
+            // places around the car first (a chain has hundreds of branches in the GCC), then the best matches anywhere
+            if (!lat.isNaN() && !lon.isNaN()) queryFts(d, q, rows, lat, lon)
+            queryFts(d, q, rows, Double.NaN, Double.NaN)
+        } catch (e: Exception) {
             Diag.log("poi fts: ${e.message}")
-            try { queryLike(d, q) } catch (e2: Exception) { Diag.log("poi like: ${e2.message}"); emptyList() }
+            try {
+                if (!lat.isNaN() && !lon.isNaN()) queryLike(d, q, rows, lat, lon)
+                queryLike(d, q, rows, Double.NaN, Double.NaN)
+            } catch (e2: Exception) { Diag.log("poi like: ${e2.message}") }
         }
-        return OfflinePoi.rankHits(q, rows, lat, lon)
+        return OfflinePoi.rankHits(q, rows.dests, lat, lon, rows.alts)
     }
 
-    private fun read(c: android.database.Cursor): List<Dest> {
-        val out = ArrayList<Dest>()
-        c.use {
-            while (it.moveToNext()) out.add(Dest(it.getString(0), it.getString(1), it.getDouble(2), it.getDouble(3)))
+    /** Rows from one or more queries, each place once. */
+    private class Rows {
+        val dests = ArrayList<Dest>()
+        val alts = ArrayList<String>()
+        private val seen = HashSet<String>()
+        fun read(c: android.database.Cursor) {
+            c.use {
+                while (it.moveToNext()) {
+                    val d = Dest(it.getString(0), it.getString(1), it.getDouble(2), it.getDouble(3))
+                    if (!seen.add(d.name + "@" + d.lat + "," + d.lon)) continue
+                    dests.add(d)
+                    alts.add(if (it.columnCount > 4) it.getString(4).orEmpty() else "")
+                }
+            }
         }
-        return out
     }
 
-    private fun queryFts(d: SQLiteDatabase, q: String): List<Dest> {
+    /** " AND <lat/lon box>" plus its 4 arguments when (lat, lon) is known, else nothing. */
+    private fun box(prefix: String, lat: Double, lon: Double): Pair<String, List<String>> =
+        if (lat.isNaN() || lon.isNaN()) "" to emptyList()
+        else " AND ${prefix}lat BETWEEN ? AND ? AND ${prefix}lon BETWEEN ? AND ?" to
+            listOf(lat - NEAR_DEG, lat + NEAR_DEG, lon - NEAR_DEG, lon + NEAR_DEG).map { it.toString() }
+
+    private fun queryFts(d: SQLiteDatabase, q: String, rows: Rows, lat: Double, lon: Double) {
         val m = OfflinePoi.ftsQuery(q)
-        if (m.isEmpty()) return emptyList()
-        return read(d.rawQuery(
-            "SELECT p.name, p.detail, p.lat, p.lon FROM poi_fts f JOIN poi p ON p.id = f.rowid" +
-                " WHERE poi_fts MATCH ? ORDER BY bm25(poi_fts) LIMIT ${OfflinePoi.MAX_ROWS}", arrayOf(m)))
+        if (m.isEmpty()) return
+        val (near, nearArgs) = box("p.", lat, lon)
+        val alt = if (hasAlt) ", p.alt" else ""
+        rows.read(d.rawQuery(
+            "SELECT p.name, p.detail, p.lat, p.lon$alt FROM poi_fts f JOIN poi p ON p.id = f.rowid" +
+                " WHERE poi_fts MATCH ?$near ORDER BY bm25(poi_fts) LIMIT ${OfflinePoi.MAX_ROWS}",
+            (listOf(m) + nearArgs).toTypedArray()))
     }
 
-    private fun queryLike(d: SQLiteDatabase, q: String): List<Dest> {
-        val (where, args) = OfflinePoi.likeWhere(q)
-        if (where.isEmpty()) return emptyList()
-        return read(d.rawQuery(
-            "SELECT name, detail, lat, lon FROM poi WHERE $where LIMIT ${OfflinePoi.MAX_ROWS}", args.toTypedArray()))
+    private fun queryLike(d: SQLiteDatabase, q: String, rows: Rows, lat: Double, lon: Double) {
+        val (where, args) = OfflinePoi.likeWhere(q, hasAlt)
+        if (where.isEmpty()) return
+        val (near, nearArgs) = box("", lat, lon)
+        val alt = if (hasAlt) ", alt" else ""
+        rows.read(d.rawQuery(
+            "SELECT name, detail, lat, lon$alt FROM poi WHERE $where$near LIMIT ${OfflinePoi.MAX_ROWS}",
+            (args + nearArgs).toTypedArray()))
     }
 
     /** Copy a picked index file into place and use it. Returns a message for the toast. */
