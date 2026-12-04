@@ -277,6 +277,7 @@ class ScreensTest {
         act.show(MainActivity.Page.RADIO); save(act, "$name-tesla-radio")
         act.show(MainActivity.Page.SOURCES); save(act, "$name-tesla-settings")
         CarArt.Mode.force = false; act.showHome(0); save(act, "$name-tesla-parked"); CarArt.Mode.force = null
+        CarArt.Mode.force = true; act.showHome(0); Thread.sleep(700); save(act, "$name-tesla-driving"); CarArt.Mode.force = null
         Prefs.theme = "day"
         act.applyTheme()
         act.showHome(0); Gps.lastFix = SystemClock.elapsedRealtime(); save(act, "$name-tesla-day-home1")

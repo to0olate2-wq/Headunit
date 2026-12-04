@@ -532,7 +532,11 @@ object CarArt {
         rf.set(cx - w / 2, bottom - h, cx + w / 2, bottom)
         if (b.hasAlpha()) {
             floorGlow(c, cx, bottom - h * 0.02f, w, if (night) 0.42f else 0.28f)
-            if (moving) road(c, cx, bottom - h * 0.02f, w, h / 1.5f, dashPhase, true)
+            val onRoad = moving || Mode.driving()
+            if (onRoad) {
+                road(c, cx, bottom - h * 0.02f, w, h / 1.5f, dashPhase, moving)
+                streaks(c, cx, bottom - h * 0.02f, w, h / 1.5f, dashPhase, moving)
+            }
             shadow(c, cx, bottom - h * 0.03f, w * 0.46f, h * 0.06f, if (night) 0.8f else 0.4f)
             rf.set(cx - w / 2, bottom - h, cx + w / 2, bottom)
             c.drawBitmap(b, null, rf, bp)
