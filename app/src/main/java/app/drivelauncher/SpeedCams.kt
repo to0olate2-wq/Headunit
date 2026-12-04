@@ -90,13 +90,13 @@ object SpeedCams {
             SpeedAlert.beep()
             Diag.log("speed camera ahead ${d} m limit ${c.limit}")
         }
-        if (first || now - lastPost > 2000) {
+        if (first) {
             lastPost = now
             shown = c; shownDist = d
             val r = max(50, d / 50 * 50)
             val lim = if (c.limit > 0) "  \u00b7  limit ${if (Prefs.imperial) (c.limit * 0.621371f).toInt() else c.limit}" else ""
             val dist = if (Prefs.imperial) "${(r * 3.28084).toInt() / 50 * 50} ft" else "$r m"
-            Notices.post(Notices.N("speedcam", Ic.VIDEO, "Speed camera ahead", "$dist$lim", null, now + 6000L, null))
+            Notices.post(Notices.N("speedcam", Ic.VIDEO, "Speed camera ahead", "$dist$lim", null, now + 9000L, null))
         }
     }
 }

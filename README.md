@@ -81,3 +81,5 @@ Map tiles: Esri World Dark Gray (Esri, HERE, Garmin, © OpenStreetMap contributo
 Weather: Open-Meteo. Speed limits: © OpenStreetMap contributors (Overpass API).
 Fonts: Barlow, Outfit, Rajdhani, Orbitron, Cormorant Garamond (SIL OFL, see `app/src/main/assets/fonts/OFL.txt`).
 The car picture is an original model made with `tools/car3d` (three.js).
+
+Speed camera alerts: fixed camera positions for the UAE from OpenStreetMap via speedcams.world, © OpenStreetMap contributors, ODbL 1.0 (`app/src/main/assets/speedcams-ae.csv`). Volunteer data: new and mobile cameras can be missing.
