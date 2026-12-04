@@ -594,8 +594,8 @@ class HomePage(private val a: MainActivity, val index: Int, portrait: Boolean, c
                 else row(col(v[0] to 340f, v[1] to 260f) to 330f, v[2] to 906f)
             "tesla" -> run {
                 val leftW = when (Prefs.homeSplit) { "map" -> 340f; "car" -> 520f; else -> 424f }
-                if (portrait) col(v[0] to 300f, v[1] to 620f, v[2] to 54f)
-                else col(row(v[0] to leftW, v[1] to (1248f - leftW)) to 1f, v[2] to 54f)
+                if (portrait) col(v[0] to 300f, v[1] to 560f, v[2] to 54f)
+                else col(row(v[0] to leftW, v[1] to (1248f - leftW)) to 566f, v[2] to 54f)
             }
             "grid" -> col(row(v[0] to 1f, v[1] to 1f) to 1f, row(v[2] to 1f, v[3] to 1f) to 1f)
             "duo" -> if (portrait) col(v[0] to 1f, v[1] to 1f) else row(v[0] to 1f, v[1] to 1f)
