@@ -55,7 +55,7 @@ object Prefs {
     /** Recent destinations, newest first (JSON, see [Recents]). Used for offline search. */
     var recents: String get() = gs("recents", "[]"); set(v) = ss("recents", v)
     /** auto | maps | waze */
-    var navApp: String get() = gs("navApp", "auto"); set(v) = ss("navApp", v)
+    var navApp: String get() = gs("navApp", "builtin"); set(v) = ss("navApp", v)
     /** Paint colour of the car picture (see [CarArt.COLORS]). */
     var plateText: String get() = gs("plateText", ""); set(v) = ss("plateText", v)
     var carColor: String get() = gs("carColor", "silver"); set(v) = ss("carColor", v)
