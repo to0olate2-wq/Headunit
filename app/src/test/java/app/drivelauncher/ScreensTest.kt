@@ -311,7 +311,7 @@ class ScreensTest {
             SpeedCams.load(act)
             val c = SpeedCams.all.first { it.limit == 100 }
             Gps.lat = c.lat - 0.0045; Gps.lon = c.lon; Gps.bearing = 0f; Gps.speedKmh = 92f; Gps.lastFix = SystemClock.elapsedRealtime()
-            SpeedCams.tick(act); act.showHome(0); idle(); Banners.update(act); println("CAMTEST notice=${Notices.current?.title} shown=${SpeedCams.shown != null} dist=${SpeedCams.shownDist} box=${act.bannerBox?.childCount} fresh=${Gps.fresh} kmh=${Gps.speedKmh}"); act.bannerBox?.let { b -> for (i in 0 until b.childCount) { b.getChildAt(i).alpha = 1f; b.getChildAt(i).translationY = 0f } }; idle(); save(act, "$name-tesla-speedcam")
+            SpeedCams.alerted.clear(); Notices.clear("speedcam"); SpeedCams.tick(act); act.showHome(0); idle(); Banners.update(act); println("CAMTEST notice=${Notices.current?.title} shown=${SpeedCams.shown != null} dist=${SpeedCams.shownDist} box=${act.bannerBox?.childCount} fresh=${Gps.fresh} kmh=${Gps.speedKmh}"); act.bannerBox?.let { b -> for (i in 0 until b.childCount) { b.getChildAt(i).alpha = 1f; b.getChildAt(i).translationY = 0f } }; idle(); save(act, "$name-tesla-speedcam")
             Notices.clear("speedcam")
         }
         act.show(MainActivity.Page.APPS); save(act, "$name-tesla-apps")
