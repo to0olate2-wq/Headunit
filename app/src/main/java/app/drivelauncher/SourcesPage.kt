@@ -105,6 +105,24 @@ class SourcesPage(private val a: MainActivity, portrait: Boolean, private val w:
             swatches.addView(swatch, lp(S.i(44), S.i(44)))
         }
         row("Accent colour", swatches)
+
+        // home-screen car: paint colours or the owner's own photo
+        val paints = a.hbox(8f)
+        for ((key, v) in CarArt.COLORS) {
+            val sw = IconBtn(a, if (key == Prefs.carColor && !Prefs.carPhoto) Ic.CHECK else Ic.DASH, 18f)
+            sw.bgColor = v.second; sw.circle = true; sw.sw = 2.4f
+            sw.fg = if (key == Prefs.carColor && !Prefs.carPhoto) (if (key == "white" || key == "silver") C.ON_ACCENT else 0xFFFFFFFF.toInt()) else v.second
+            sw.contentDescription = "Car colour ${v.first}"
+            sw.setOnClickListener { Prefs.carColor = key; Prefs.carPhoto = false; CarArt.reset(); a.rebuild(); a.show(MainActivity.Page.SOURCES) }
+            paints.addView(sw, lp(S.i(40), S.i(40)))
+        }
+        row("Car colour (home screen car)", paints)
+        row("Your own car photo instead (a cut-out picture looks best)",
+            button("Choose photo").apply { setOnClickListener { a.pickImage(MainActivity.REQ_CAR) } },
+            dynButton({ if (Prefs.carPhoto) "Use 3D car" else "-" }) {
+                if (Prefs.carPhoto) { Prefs.carPhoto = false; CarArt.reset(); a.rebuild(); a.show(MainActivity.Page.SOURCES) }
+            })
+
         row("Day / night look (Auto follows sunrise and sunset)",
             segmented(listOf("Auto", "Day", "Night"), { listOf("auto", "day", "night").indexOf(Prefs.theme) }) { i ->
                 Prefs.theme = listOf("auto", "day", "night")[i]; a.applyTheme()

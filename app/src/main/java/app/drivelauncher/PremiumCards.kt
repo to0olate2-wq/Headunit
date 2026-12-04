@@ -259,6 +259,11 @@ object CarArt {
     var alwaysNight = false
     private val night: Boolean get() = alwaysNight || C.night
 
+    /** Tesla hero extras for the parked look: a mirror floor and a slow light sweep. Set by HeroView. */
+    var stage = false
+    /** 0..1 while the light sweep crosses the car, -1 = no sweep. Set by HeroView. */
+    var sheenPhase = -1f
+
     private var app: android.content.Context? = null
     private var bodyKey = ""
     private var side: android.graphics.Bitmap? = null
@@ -441,6 +446,46 @@ object CarArt {
         p.shader = null
         rf.set(cx - w / 2f, top, cx + w / 2f, top + h)
         c.drawBitmap(b, null, rf, bp)
+        if (stage) {
+            mirror(c, b, cx - w / 2f, top, cx + w / 2f, ground)
+            if (sheenPhase in 0f..1f) sheen(c, b, cx - w / 2f, top, cx + w / 2f, top + h, sheenPhase)
+        }
+    }
+
+    /** Squashed, fading mirror of the car under the floor line (studio floor). */
+    private fun mirror(c: Canvas, b: android.graphics.Bitmap, left: Float, top: Float, right: Float, ground: Float) {
+        val k = 0.40f
+        val depth = (ground - top) * k
+        if (depth <= 0f) return
+        val n = c.saveLayer(left, ground, right, ground + depth, null)
+        c.scale(1f, -k, (left + right) / 2f, ground)
+        c.clipRect(left, top, right, ground)
+        bp.alpha = 110
+        rf.set(left, top, right, ground + (ground - top) * (1f / k - 1f))
+        c.drawBitmap(b, null, rf, bp)
+        bp.alpha = 255
+        p.color = 0xFF000000.toInt(); p.xfermode = clear
+        p.shader = LinearGradient(0f, top, 0f, ground, intArrayOf(0xFF000000.toInt(), 0x99000000.toInt(), 0x00000000), null, Shader.TileMode.CLAMP)
+        c.drawRect(left, top, right, ground, p)
+        p.shader = null; p.xfermode = null
+        c.restoreToCount(n)
+    }
+
+    /** A soft band of light crossing the car, masked to the car's shape. */
+    private fun sheen(c: Canvas, b: android.graphics.Bitmap, left: Float, top: Float, right: Float, bottom: Float, phase: Float) {
+        val w = right - left; val band = w * 0.38f
+        val x0 = left - band + (w + band * 2f) * phase
+        val n = c.saveLayer(left, top, right, bottom, null)
+        p.color = 0xFF000000.toInt()
+        p.shader = LinearGradient(x0, 0f, x0 + band, 0f,
+            intArrayOf(0, withAlpha(0xFFFFFFFF.toInt(), if (night) 0.20f else 0.13f), 0), null, Shader.TileMode.CLAMP)
+        c.drawRect(x0, top, x0 + band, bottom, p)
+        p.shader = null
+        p.xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN)
+        rf.set(left, top, right, bottom)
+        c.drawBitmap(b, null, rf, bp)
+        p.xfermode = null
+        c.restoreToCount(n)
     }
 
     private fun floorGlow(c: Canvas, cx: Float, ground: Float, width: Float, a: Float) {
@@ -479,6 +524,10 @@ object CarArt {
             shadow(c, cx, bottom - h * 0.03f, w * 0.46f, h * 0.06f, if (night) 0.8f else 0.4f)
             rf.set(cx - w / 2, bottom - h, cx + w / 2, bottom)
             c.drawBitmap(b, null, rf, bp)
+            if (stage && !moving) {
+                mirror(c, b, cx - w / 2, bottom - h, cx + w / 2, bottom - h * 0.02f)
+                if (sheenPhase in 0f..1f) sheen(c, b, cx - w / 2, bottom - h, cx + w / 2, bottom, sheenPhase)
+            }
             return
         }
         val layer = c.saveLayer(rf, null)
@@ -513,6 +562,7 @@ class HeroView(ctx: Context) : View(ctx) {
     private var phase = 0f
     private var idle = 0f
     private var idleLast = 0L
+    private var sheen = 0f
     private var last = 0L
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val tp = Paint(Paint.ANTI_ALIAS_FLAG).apply { fontFeatureSettings = "lnum" }
@@ -561,6 +611,20 @@ class HeroView(ctx: Context) : View(ctx) {
         tp.letterSpacing = 0f
         tp.textAlign = Paint.Align.LEFT
 
+        // Tesla studio stage: soft depth behind the car so the scene does not feel flat
+        if (Skin.tesla) {
+            p.style = Paint.Style.FILL
+            p.shader = LinearGradient(0f, 0f, 0f, h,
+                intArrayOf(0, withAlpha(if (C.night) 0xFFFFFFFF.toInt() else 0xFF000000.toInt(), if (C.night) 0.05f else 0.04f), 0),
+                floatArrayOf(0f, 0.62f, 1f), Shader.TileMode.CLAMP)
+            c.drawRect(0f, 0f, w, h, p)
+            p.shader = null
+            val gy = h - 24f * s
+            p.shader = RadialGradient(w / 2f, gy, w * 0.52f, withAlpha(C.accent, if (C.night) 0.09f else 0.06f), 0, Shader.TileMode.CLAMP)
+            c.drawRect(0f, h * 0.3f, w, h, p)
+            p.shader = null
+        }
+
         // clock and date
         tp.typeface = F.medium; tp.textSize = 34f * s; tp.color = C.TEXT
         var x = pad
@@ -597,7 +661,7 @@ class HeroView(ctx: Context) : View(ctx) {
         c.drawText("SPEED", pad + 4f * s, 112f * s, tp)
         tp.letterSpacing = if (Skin.glass) -0.04f else 0f
         tp.typeface = F.display
-        tp.textSize = when (Skin.id) { Skin.GLASS -> 172f; Skin.LUX -> 184f; Skin.NEON -> 132f; else -> 150f } * s
+        tp.textSize = when (Skin.id) { Skin.GLASS -> 172f; Skin.LUX -> 184f; Skin.NEON -> 132f; Skin.TESLA -> 168f; else -> 150f } * s
         tp.textSize *= min(1f, (sx0 - pad - 90f * s) / max(1f, tp.measureText(speed)))
         tp.color = if (warn) C.WARN else if (dim) C.MUTED else C.TEXT
         val base = 128f * s + tp.textSize * 0.72f
@@ -656,11 +720,18 @@ class HeroView(ctx: Context) : View(ctx) {
         // so the home screen never looks frozen
         if (!moving && Motion.on && isShown) {
             val now = SystemClock.uptimeMillis()
-            if (idleLast != 0L) idle = (idle + (now - idleLast) / 1000f) % 6.4f
+            if (idleLast != 0L) {
+                val dt = (now - idleLast) / 1000f
+                idle = (idle + dt) % 6.4f
+                sheen += dt
+            }
             idleLast = now
         } else if (moving) idleLast = 0L
         val mix = CarArt.Mode.mix()
         val idleOn = !moving && Motion.on
+        CarArt.stage = Skin.tesla && !moving && mix < 0.5f
+        val sweep = sheen % 8f
+        CarArt.sheenPhase = if (CarArt.stage && idleOn && sweep < 1.6f) sweep / 1.6f else -1f
         c.save()
         if (idleOn) {
             val wave = sin(idle * (2 * Math.PI / 3.2)).toFloat()
@@ -670,7 +741,8 @@ class HeroView(ctx: Context) : View(ctx) {
                 intArrayOf(withAlpha(C.accent, (0.10f + 0.05f * wave).coerceIn(0.04f, 0.16f)), 0), null, Shader.TileMode.CLAMP)
             c.drawRect(gx - gr, gy - gr * 0.55f, gx + gr, gy + 4f * s, p)
             p.shader = null
-            c.translate(0f, wave * 2f * s)
+            val sway = if (Skin.tesla) sin(idle * (2 * Math.PI / 9.0)).toFloat() * 3f * s else 0f
+            c.translate(sway, wave * 2f * s)
         }
         CarArt.draw(c, w / 2f, h - 26f * s, w * 0.94f, h - 26f * s - carTop, wheel, phase, moving, mix)
         c.restore()
