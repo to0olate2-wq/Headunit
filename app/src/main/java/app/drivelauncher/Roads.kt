@@ -42,6 +42,9 @@ object RoadLimit {
     @Volatile private var box: DoubleArray? = null // south, west, north, east
     @Volatile private var fetching = false
     private var failedAt = 0L
+    private var failCount = 0
+    private var lastFailLog = 0L
+    private var lastFailMsg = ""
     private var candidate: Int? = null
     private var candidateCount = 0
     private var lastMatch = 0L
@@ -65,7 +68,7 @@ object RoadLimit {
     private fun fetch(lat: Double, lon: Double, bearing: Float, speedKmh: Float) {
         if (fetching) return
         val now = SystemClock.elapsedRealtime()
-        if (failedAt != 0L && now - failedAt < 60_000) return
+        if (failedAt != 0L && now - failedAt < backoffMs()) return
         fetching = true
         // centre the box a little ahead of the car
         val ahead = if (speedKmh > 20f) 0.004 else 0.0
@@ -82,7 +85,7 @@ object RoadLimit {
                 for (ep in ENDPOINTS) {
                     try {
                         val list = parse(post(ep, q))
-                        ways = list; box = nb; failedAt = 0L
+                        ways = list; box = nb; failedAt = 0L; failCount = 0
                         status = "${list.size} roads around you"
                         err = null
                         break
@@ -91,13 +94,23 @@ object RoadLimit {
                 if (err != null) throw err
             } catch (e: Exception) {
                 failedAt = SystemClock.elapsedRealtime()
-                status = "road data unavailable (${e.javaClass.simpleName})"
-                Diag.log("speed limits: ${e.javaClass.simpleName} ${e.message}")
+                failCount++
+                val busy = e is org.json.JSONException || e is IllegalStateException
+                val msg = if (busy) "road data server busy or not JSON" else e.javaClass.simpleName
+                status = "road data unavailable ($msg), retry in ${backoffMs() / 60_000} min"
+                // log once per kind of failure and then at most every 30 minutes (no spam)
+                if (msg != lastFailMsg || failedAt - lastFailLog > 30 * 60_000L) {
+                    lastFailMsg = msg; lastFailLog = failedAt
+                    Diag.log("speed limits: $msg (retry in ${backoffMs() / 60_000} min, further failures not logged)")
+                }
             } finally {
                 fetching = false
             }
         }.start()
     }
+
+    /** 1, 2, 4, 8, 15 minutes between tries after repeated failures. */
+    private fun backoffMs(): Long = minOf(15L, 1L shl (failCount - 1).coerceIn(0, 4)) * 60_000L
 
     private fun post(endpoint: String, query: String): String {
         val c = URL(endpoint).openConnection() as HttpURLConnection

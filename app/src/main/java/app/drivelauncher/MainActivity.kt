@@ -539,7 +539,8 @@ open class MainActivity : Activity() {
             text = "Page ${pageIdx + 1}, card ${slot + 1}: choose what goes here"
             setTextColor(C.TEXT); setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, S.p(22f)); typeface = F.semibold
         }, lp(MATCH, WRAP).apply { bottomMargin = S.i(10) })
-        val rows = HomePages.CARD_TYPES.keys.chunked(cols)
+        val noRadio = Radio.noRadio(this)
+        val rows = HomePages.CARD_TYPES.keys.filter { !(noRadio && it == "radio") }.chunked(cols)
         for (row in rows) {
             val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             for (type in row) {
@@ -556,7 +557,7 @@ open class MainActivity : Activity() {
                     if (bmp != null) setImageBitmap(bmp)
                 }, lp(MATCH, thumbH))
                 tile.addView(TextView(this).apply {
-                    text = (if (sel) "✓  " else "") + HomePages.label(type); gravity = Gravity.CENTER
+                    text = (if (sel) "✓  " else "") + (if (noRadio && type == "strip") "Music bar" else HomePages.label(type)); gravity = Gravity.CENTER
                     setTextColor(if (sel) C.accent else C.TEXT); setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, S.p(17f)); typeface = F.semibold
                 }, lp(MATCH, S.i(40)))
                 r.addView(tile, lp(tileW, WRAP).apply { setMargins(gap / 2, gap / 2, gap / 2, gap / 2) })
