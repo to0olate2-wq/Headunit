@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="app.drivelauncher.EditModeTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-04T20:40:03" hostname="runnervm5g69j" time="21.643">
+  <properties/>
+  <testcase name="editMenu" classname="app.drivelauncher.EditModeTest" time="21.643"/>
+  <system-out><![CDATA[EDITTEST: start pages: tesla:hero,map,strip | aurora:hero,radio,media
+EDITTEST: LONGPRESS page1 car/hero: view=HeroView handled=true dialog=true items=14
+EDITTEST: LONGPRESS page1 map: view=TileMapView handled=true dialog=true items=14
+EDITTEST: LONGPRESS page1 strip: NO long-clickable view at (640, 595)
+EDITTEST: LONGPRESS page2 hero: view=HeroView handled=true dialog=true items=14
+EDITTEST: LONGPRESS page2 radio: view=LinearLayout handled=true dialog=true items=14
+EDITTEST: LONGPRESS page2 music: view=View handled=true dialog=true items=14
+EDITTEST: MENU (14): pick:hero / pick:speed / pick:map / pick:road / pick:media / pick:radio / pick:strip / pick:phone / act:widget / act:layout / act:add / act:remove / act:reset / act:cancel
+EDITTEST: ITEM 'pick:hero' ->  pages=tesla:hero,map,strip | aurora:hero,hero,media
+EDITTEST: ITEM 'pick:speed' ->  pages=tesla:hero,map,strip | aurora:hero,speed,media
+EDITTEST: ITEM 'pick:map' ->  pages=tesla:hero,map,strip | aurora:hero,map,media
+EDITTEST: ITEM 'pick:road' ->  pages=tesla:hero,map,strip | aurora:hero,road,media
+EDITTEST: ITEM 'pick:media' ->  pages=tesla:hero,map,strip | aurora:hero,media,media
+EDITTEST: ITEM 'pick:radio' ->  pages=tesla:hero,map,strip | aurora:hero,radio,media
+EDITTEST: ITEM 'pick:strip' ->  pages=tesla:hero,map,strip | aurora:hero,strip,media
+EDITTEST: ITEM 'pick:phone' ->  pages=tesla:hero,map,strip | aurora:hero,phone,media
+EDITTEST: ITEM 'act:widget' ->  pages=tesla:hero,map,strip | aurora:hero,radio,media
+EDITTEST: ITEM 'act:layout' -> follow-up list 8 items pages=tesla:hero,map,strip | aurora:hero,radio,media
+EDITTEST: ITEM 'act:add' ->  pages=tesla:hero,map,strip | aurora:hero,radio,media | grid:speed,media,speed,hero
+EDITTEST: ITEM 'act:remove' -> confirm dialog pages=tesla:hero,map,strip
+EDITTEST: ITEM 'act:reset' -> confirm dialog pages=tesla:hero,map,strip | aurora:hero,radio,media
+EDITTEST: ITEM 'act:cancel' ->  pages=tesla:hero,map,strip | aurora:hero,radio,media
+EDITTEST: LAYOUT aurora ok pages=tesla:hero,map,strip | aurora:hero,radio,media
+EDITTEST: LAYOUT cockpit ok pages=tesla:hero,map,strip | cockpit:hero,radio,media,speed,speed
+EDITTEST: LAYOUT classic ok pages=tesla:hero,map,strip | classic:hero,radio,media,speed,map,media
+EDITTEST: LAYOUT map ok pages=tesla:hero,map,strip | map:hero,radio,media
+EDITTEST: LAYOUT grid ok pages=tesla:hero,map,strip | grid:hero,radio,media,hero
+EDITTEST: LAYOUT tesla ok pages=tesla:hero,map,strip | tesla:hero,radio,media
+EDITTEST: LAYOUT duo ok pages=tesla:hero,map,strip | duo:hero,radio
+EDITTEST: LAYOUT dash ok pages=tesla:hero,map,strip | dash:hero,radio,media
+EDITTEST: CARD hero -> slot is 'hero' ok
+EDITTEST: CARD speed -> slot is 'speed' ok
+EDITTEST: CARD map -> slot is 'map' ok
+EDITTEST: CARD road -> slot is 'road' ok
+EDITTEST: CARD media -> slot is 'media' ok
+EDITTEST: CARD radio -> slot is 'radio' ok
+EDITTEST: CARD strip -> slot is 'strip' ok
+EDITTEST: CARD phone -> slot is 'phone' ok
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

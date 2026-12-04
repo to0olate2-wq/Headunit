@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="app.drivelauncher.OfflineSearchTest" tests="14" skipped="0" failures="0" errors="0" timestamp="2026-12-04T20:40:25" hostname="runnervm5g69j" time="0.337">
+  <properties/>
+  <testcase name="recentsAddAndOrder" classname="app.drivelauncher.OfflineSearchTest" time="0.032"/>
+  <testcase name="recentsSameNameMovesToFront" classname="app.drivelauncher.OfflineSearchTest" time="0.023"/>
+  <testcase name="searchOrdersByRankThenDistance" classname="app.drivelauncher.OfflineSearchTest" time="0.026"/>
+  <testcase name="rankDetailIsLastResort" classname="app.drivelauncher.OfflineSearchTest" time="0.025"/>
+  <testcase name="rankPrefixBeatsSubstring" classname="app.drivelauncher.OfflineSearchTest" time="0.028"/>
+  <testcase name="searchCapsAndSkipsNonMatches" classname="app.drivelauncher.OfflineSearchTest" time="0.022"/>
+  <testcase name="rankWordPrefixAndMultiWord" classname="app.drivelauncher.OfflineSearchTest" time="0.02"/>
+  <testcase name="searchEmptyQueryFindsNothing" classname="app.drivelauncher.OfflineSearchTest" time="0.029"/>
+  <testcase name="recentsNearbySpotIsTheSamePlace" classname="app.drivelauncher.OfflineSearchTest" time="0.019"/>
+  <testcase name="recentsFarApartBothKept" classname="app.drivelauncher.OfflineSearchTest" time="0.025"/>
+  <testcase name="recentsCapped" classname="app.drivelauncher.OfflineSearchTest" time="0.026"/>
+  <testcase name="searchCaseAndAccents" classname="app.drivelauncher.OfflineSearchTest" time="0.018"/>
+  <testcase name="recentsEmptyAndBroken" classname="app.drivelauncher.OfflineSearchTest" time="0.021"/>
+  <testcase name="searchSavedBeforeRecentDuplicate" classname="app.drivelauncher.OfflineSearchTest" time="0.023"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

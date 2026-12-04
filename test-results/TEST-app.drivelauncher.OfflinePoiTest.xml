@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="app.drivelauncher.OfflinePoiTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-12-04T20:40:25" hostname="runnervm5g69j" time="0.009">
+  <properties/>
+  <testcase name="ftsQueryPrefixesOnlyTheLastWord" classname="app.drivelauncher.OfflinePoiTest" time="0.004"/>
+  <testcase name="rankHitsKeepsEveryBranchOfAChain" classname="app.drivelauncher.OfflinePoiTest" time="0.002"/>
+  <testcase name="likeFallbackAlsoChecksTheArabicName" classname="app.drivelauncher.OfflinePoiTest" time="0.0"/>
+  <testcase name="rankHitsMatchesTheArabicName" classname="app.drivelauncher.OfflinePoiTest" time="0.001"/>
+  <testcase name="likeFallbackMatchesEveryWord" classname="app.drivelauncher.OfflinePoiTest" time="0.0"/>
+  <testcase name="rankHitsCapsAndDropsNonMatches" classname="app.drivelauncher.OfflinePoiTest" time="0.001"/>
+  <testcase name="sqliteHeaderCheck" classname="app.drivelauncher.OfflinePoiTest" time="0.0"/>
+  <testcase name="rankHitsWithoutGpsKeepsRankOrder" classname="app.drivelauncher.OfflinePoiTest" time="0.0"/>
+  <testcase name="tokensKeepLettersAndDigits" classname="app.drivelauncher.OfflinePoiTest" time="0.0"/>
+  <testcase name="rankHitsListsOnePlaceOnce" classname="app.drivelauncher.OfflinePoiTest" time="0.0"/>
+  <testcase name="rankHitsOrdersByRankThenDistance" classname="app.drivelauncher.OfflinePoiTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

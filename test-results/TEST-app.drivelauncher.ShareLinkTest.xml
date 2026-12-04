@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="app.drivelauncher.ShareLinkTest" tests="24" skipped="0" failures="0" errors="0" timestamp="2026-12-04T20:42:00" hostname="runnervm5g69j" time="0.015">
+  <properties/>
+  <testcase name="badPointsAreIgnored" classname="app.drivelauncher.ShareLinkTest" time="0.002"/>
+  <testcase name="googleNameOnly" classname="app.drivelauncher.ShareLinkTest" time="0.001"/>
+  <testcase name="shortLinkFollowsRedirects" classname="app.drivelauncher.ShareLinkTest" time="0.001"/>
+  <testcase name="nameOnlyNoResults" classname="app.drivelauncher.ShareLinkTest" time="0.001"/>
+  <testcase name="googlePlaceNameDecoded" classname="app.drivelauncher.ShareLinkTest" time="0.0"/>
+  <testcase name="plainCoordinatesAndGeoText" classname="app.drivelauncher.ShareLinkTest" time="0.0"/>
+  <testcase name="textAndLinks" classname="app.drivelauncher.ShareLinkTest" time="0.0"/>
+  <testcase name="nameOnlyLinkUsesSearch" classname="app.drivelauncher.ShareLinkTest" time="0.003"/>
+  <testcase name="nothingUseful" classname="app.drivelauncher.ShareLinkTest" time="0.0"/>
+  <testcase name="appleLinks" classname="app.drivelauncher.ShareLinkTest" time="0.001"/>
+  <testcase name="redirectLoopStops" classname="app.drivelauncher.ShareLinkTest" time="0.0"/>
+  <testcase name="pageBodyFallback" classname="app.drivelauncher.ShareLinkTest" time="0.0"/>
+  <testcase name="redirectToOtherSiteIsRefused" classname="app.drivelauncher.ShareLinkTest" time="0.001"/>
+  <testcase name="apple" classname="app.drivelauncher.ShareLinkTest" time="0.0"/>
+  <testcase name="googleQueryForms" classname="app.drivelauncher.ShareLinkTest" time="0.001"/>
+  <testcase name="noInternetSaysSo" classname="app.drivelauncher.ShareLinkTest" time="0.0"/>
+  <testcase name="relativeRedirect" classname="app.drivelauncher.ShareLinkTest" time="0.0"/>
+  <testcase name="nameOnlyWithoutInternet" classname="app.drivelauncher.ShareLinkTest" time="0.001"/>
+  <testcase name="twoHopsThroughConsentPage" classname="app.drivelauncher.ShareLinkTest" time="0.002"/>
+  <testcase name="googlePlaceWithPin" classname="app.drivelauncher.ShareLinkTest" time="0.0"/>
+  <testcase name="googleMapViewOnly" classname="app.drivelauncher.ShareLinkTest" time="0.0"/>
+  <testcase name="googleDirectionsUseTheLastPin" classname="app.drivelauncher.ShareLinkTest" time="0.0"/>
+  <testcase name="geoLinks" classname="app.drivelauncher.ShareLinkTest" time="0.0"/>
+  <testcase name="hostsAllowed" classname="app.drivelauncher.ShareLinkTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
