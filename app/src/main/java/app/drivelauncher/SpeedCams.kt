@@ -21,7 +21,7 @@ object SpeedCams {
     const val AHEAD = 600.0
     private var cams: List<Cam> = emptyList()
     private var loaded = false
-    private val alerted = HashMap<Int, Long>()
+    val alerted = HashMap<Int, Long>()
     private var lastPost = 0L
 
     /** The camera shown by the last alert (for the screen tests). */
