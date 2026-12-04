@@ -60,6 +60,8 @@ object Prefs {
     var carColor: String get() = gs("carColor", "silver"); set(v) = ss("carColor", v)
     /** Show the owner's own car photo (files/car.png) instead of the rendered car. */
     var carPhoto: Boolean get() = gb("carPhoto", false); set(v) = sb("carPhoto", v)
+    /** Bundled real-car photo preset: "", "white", "blue" or "silver" (assets/car/sonata_<preset>.png). */
+    var carPreset: String get() = gs("carPreset", "white"); set(v) = ss("carPreset", v)
     /** Animations: page transitions, glowing background, spinning wheels. */
     var motion: Boolean get() = gb("motion", true); set(v) = sb("motion", v)
     var imperial: Boolean

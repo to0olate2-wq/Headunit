@@ -764,6 +764,7 @@ open class MainActivity : Activity() {
                     if (bmp.hasAlpha()) bmp = trimTransparent(bmp)
                     FileOutputStream(CarArt.photoFile(this)).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
                     Prefs.carPhoto = true
+                    Prefs.carPreset = ""
                     CarArt.reset()
                     rebuild()
                 } catch (e: Exception) {

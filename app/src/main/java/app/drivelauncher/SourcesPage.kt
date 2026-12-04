@@ -109,19 +109,26 @@ class SourcesPage(private val a: MainActivity, portrait: Boolean, private val w:
         // home-screen car: paint colours or the owner's own photo
         val paints = a.hbox(8f)
         for ((key, v) in CarArt.COLORS) {
-            val sw = IconBtn(a, if (key == Prefs.carColor && !Prefs.carPhoto) Ic.CHECK else Ic.DASH, 18f)
+            val sw = IconBtn(a, if (key == Prefs.carColor && !Prefs.carPhoto && Prefs.carPreset.isEmpty()) Ic.CHECK else Ic.DASH, 18f)
             sw.bgColor = v.second; sw.circle = true; sw.sw = 2.4f
-            sw.fg = if (key == Prefs.carColor && !Prefs.carPhoto) (if (key == "white" || key == "silver") C.ON_ACCENT else 0xFFFFFFFF.toInt()) else v.second
+            sw.fg = if (key == Prefs.carColor && !Prefs.carPhoto && Prefs.carPreset.isEmpty()) (if (key == "white" || key == "silver") C.ON_ACCENT else 0xFFFFFFFF.toInt()) else v.second
             sw.contentDescription = "Car colour ${v.first}"
-            sw.setOnClickListener { Prefs.carColor = key; Prefs.carPhoto = false; CarArt.reset(); a.rebuild(); a.show(MainActivity.Page.SOURCES) }
+            sw.setOnClickListener { Prefs.carColor = key; Prefs.carPhoto = false; Prefs.carPreset = ""; CarArt.reset(); a.rebuild(); a.show(MainActivity.Page.SOURCES) }
             paints.addView(sw, lp(S.i(40), S.i(40)))
         }
         row("Car colour (home screen car)", paints)
         row("Your own car photo instead (a cut-out picture looks best)",
             button("Choose photo").apply { setOnClickListener { a.pickImage(MainActivity.REQ_CAR) } },
             dynButton({ if (Prefs.carPhoto) "Use 3D car" else "-" }) {
-                if (Prefs.carPhoto) { Prefs.carPhoto = false; CarArt.reset(); a.rebuild(); a.show(MainActivity.Page.SOURCES) }
+                if (Prefs.carPhoto) { Prefs.carPhoto = false; Prefs.carPreset = ""; CarArt.reset(); a.rebuild(); a.show(MainActivity.Page.SOURCES) }
             })
+        row("Real car photo (2015 Hyundai Sonata)",
+            segmented(listOf("Off", "White", "Blue", "Silver"), { listOf("", "white", "blue", "silver").indexOf(Prefs.carPreset).coerceAtLeast(0) }) { i ->
+                Prefs.carPreset = listOf("", "white", "blue", "silver")[i]
+                if (Prefs.carPreset.isNotEmpty()) Prefs.carPhoto = false
+                CarArt.reset(); a.rebuild(); a.show(MainActivity.Page.SOURCES)
+            })
+        g.addView(a.label(12.5f, C.TEXT2, F.regular).apply { text = "Sonata photos: EurovisionNim (white, blue - CC BY-SA 4.0) and Avante2025 (silver - CC BY 4.0), via Wikimedia Commons." }, lp(MATCH, WRAP).apply { topMargin = S.i(2); bottomMargin = S.i(6) })
 
         row("Day / night look (Auto follows sunrise and sunset)",
             segmented(listOf("Auto", "Day", "Night"), { listOf("auto", "day", "night").indexOf(Prefs.theme) }) { i ->

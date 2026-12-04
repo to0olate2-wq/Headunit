@@ -271,6 +271,8 @@ object CarArt {
     private var wheel: android.graphics.Bitmap? = null
     private var photoKey = -1L
     private var photo: android.graphics.Bitmap? = null
+    private var presetKey = ""
+    private var presetBmp: android.graphics.Bitmap? = null
     private val bp = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val rf = RectF()
@@ -281,7 +283,7 @@ object CarArt {
     fun init(ctx: android.content.Context) { app = ctx.applicationContext }
 
     /** Forget loaded pictures (after the colour or photo changed). */
-    fun reset() { bodyKey = ""; side = null; parked = null; photoKey = -1L; photo = null }
+    fun reset() { bodyKey = ""; side = null; parked = null; photoKey = -1L; photo = null; presetKey = ""; presetBmp = null }
 
     fun photoFile(ctx: android.content.Context) = java.io.File(ctx.filesDir, "car.png")
 
@@ -311,13 +313,23 @@ object CarArt {
         return photo
     }
 
+    private fun presetBitmap(): android.graphics.Bitmap? {
+        val k = Prefs.carPreset
+        if (k.isEmpty()) { if (presetKey.isNotEmpty()) { presetKey = ""; presetBmp = null }; return null }
+        if (k != presetKey) {
+            presetBmp = asset("car/sonata_$k.png")
+            presetKey = if (presetBmp != null) k else ""
+        }
+        return presetBmp
+    }
+
     /**
      * Draw the car with its floor line at [bottom], centred on [cx], as big as fits in maxW x maxH.
      * [mix]: 0 = parked look, 1 = driving look (in between while changing).
      */
     fun draw(c: Canvas, cx: Float, bottom: Float, maxW: Float, maxH: Float, wheelDeg: Float, dashPhase: Float, moving: Boolean, mix: Float = 1f) {
         if (maxW <= 0f || maxH <= 0f) return
-        val ph = photoBitmap()
+        val ph = photoBitmap() ?: presetBitmap()
         if (ph != null) { drawPhoto(c, ph, cx, bottom, maxW, maxH, dashPhase, moving); return }
         load()
         val sd = side; val pk = parked; val w = wheel
