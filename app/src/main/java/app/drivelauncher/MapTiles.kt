@@ -255,22 +255,31 @@ class TileMapView(ctx: Context) : View(ctx) {
             c.drawRect(0f, 0f, w, fh, p)
             p.shader = null
         }
-        // car marker
+        // car marker: the navigation chevron (white outline, soft shadow, direction cone and glow)
         if (mode == 0) {
-            p.style = Paint.Style.FILL
-            p.color = withAlpha(C.accent, 0.22f)
-            c.drawCircle(ax, ay, S.p(20f), p)
+            val k = S.p(1f)
             c.save()
             c.translate(ax, ay)
             c.rotate(if (rotate) 0f else bearing)
-            val k = S.p(1f)
-            path.reset()
-            path.moveTo(0f, -15f * k); path.lineTo(11f * k, 12f * k); path.lineTo(0f, 6f * k); path.lineTo(-11f * k, 12f * k); path.close()
-            p.color = C.accent
+            p.style = Paint.Style.FILL
+            // direction cone
+            p.shader = android.graphics.LinearGradient(0f, 0f, 0f, -70f * k, withAlpha(C.accent, 0.38f), withAlpha(C.accent, 0f), android.graphics.Shader.TileMode.CLAMP)
+            path.reset(); path.moveTo(0f, 0f); path.lineTo(-34f * k, -70f * k); path.lineTo(34f * k, -70f * k); path.close()
             c.drawPath(path, p)
-            p.style = Paint.Style.STROKE
-            p.strokeWidth = S.p(1.5f)
-            p.color = C.ON_ACCENT
+            p.shader = null
+            // glow
+            p.color = withAlpha(C.accent, 0.20f)
+            c.drawCircle(0f, 0f, 24f * k, p)
+            // chevron
+            path.reset()
+            path.moveTo(0f, -17f * k); path.lineTo(13f * k, 14f * k); path.lineTo(0f, 7f * k); path.lineTo(-13f * k, 14f * k); path.close()
+            p.setShadowLayer(6f * k, 0f, 2f * k, 0x88000000.toInt())
+            p.color = 0xFFFFFFFF.toInt()
+            p.style = Paint.Style.STROKE; p.strokeWidth = 5f * k; p.strokeJoin = Paint.Join.ROUND
+            c.drawPath(path, p)
+            p.clearShadowLayer()
+            p.style = Paint.Style.FILL
+            p.color = C.accent
             c.drawPath(path, p)
             c.restore()
         }
