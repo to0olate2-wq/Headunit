@@ -299,7 +299,7 @@ class ScreensTest {
             for (n in listOf("Maps", "Spotify", "YouTube", "Phone", "WhatsApp", "Camera", "Radio", "Files", "Browser", "Clock", "Weather", "Calculator", "Podcasts", "Calendar")) {
                 val ri = android.content.pm.ResolveInfo()
                 ri.activityInfo = android.content.pm.ActivityInfo().apply {
-                    packageName = "demo." + n.lowercase(); name = "demo." + n.lowercase() + ".Main"
+                    packageName = "demo." + n.lowercase(); this.name = "demo." + n.lowercase() + ".Main"
                     applicationInfo = android.content.pm.ApplicationInfo().apply { packageName = "demo." + n.lowercase(); nonLocalizedLabel = n }
                     nonLocalizedLabel = n
                 }
