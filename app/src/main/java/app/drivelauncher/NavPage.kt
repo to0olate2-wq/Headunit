@@ -38,8 +38,11 @@ class NavPage(private val a: MainActivity, private val portrait: Boolean) {
     private var camBearing = Float.NaN
     private var camAt = 0L
     private val arrow = ArrowView()
-    /** Text on the next-turn panel (white on the gradient themes). */
-    private val onTurn = if (Skin.glowy || Skin.lux) C.ON_GRAD else C.ON_ACCENT
+    /** Text on the next-turn panel: white on Google Maps' green. */
+    private val onTurn = 0xFFFFFFFF.toInt()
+    /** "Then" chip under the next-turn panel when the turn after it comes soon after (like Google Maps). */
+    private val thenBox = a.hbox(8f)
+    private val thenArrow = ArrowView()
     private val turnDist: TextView = a.label(34f, onTurn, F.display).tnum()
     private val turnText: TextView = a.label(18f, onTurn, F.semibold, lines = 2)
     private val status: TextView = a.label(14f, C.TEXT, F.medium, lines = 2)
@@ -80,6 +83,7 @@ class NavPage(private val a: MainActivity, private val portrait: Boolean) {
         map.pannable = true
         map.zoom = 15
         map.onPanned = { recenter.showIf(true) }
+        map.googleStyle = true
         view.addView(map, flp(MATCH, MATCH))
         fun ctl(b: IconBtn, desc: String, click: () -> Unit) {
             b.contentDescription = desc; b.circle = true; b.bgColor = C.FLOAT; b.fg = C.TEXT
@@ -123,8 +127,8 @@ class NavPage(private val a: MainActivity, private val portrait: Boolean) {
         val pw = if (portrait) MATCH else S.i(430)
         view.addView(panel, flp(pw, if (portrait) S.i(520) else MATCH, Gravity.START or Gravity.TOP).apply { setMargins(S.i(14), S.i(14), S.i(14), S.i(14)) })
 
-        // ---- driving: next turn at the top left
-        turnBox.background = if (Skin.glowy || Skin.lux) Skin.gradient(18f) else roundBg(C.accent, 18f)
+        // ---- driving: next turn at the top left (Google Maps' green banner)
+        turnBox.background = roundBg(if (C.night) NAV_GREEN_NIGHT else NAV_GREEN, 18f)
         turnBox.pad(16f, 12f)
         turnBox.addView(arrow, lp(S.i(76), S.i(76)))
         val tcol = a.vbox(2f)
@@ -133,9 +137,15 @@ class NavPage(private val a: MainActivity, private val portrait: Boolean) {
         turnBox.addView(tcol, lp(0, WRAP, 1f))
         val tw = if (portrait) MATCH else S.i(470)
         view.addView(turnBox, flp(tw, WRAP, Gravity.START or Gravity.TOP).apply { setMargins(S.i(14), S.i(14), S.i(14), 0) })
+        thenBox.background = roundBg(if (C.night) NAV_GREEN_DARK_NIGHT else NAV_GREEN_DARK, 14f)
+        thenBox.pad(14f, 4f)
+        thenBox.gravity = Gravity.CENTER_VERTICAL
+        thenBox.addView(a.label(16f, 0xFFFFFFFF.toInt(), F.semibold).apply { text = "Then" }, lp(WRAP, WRAP))
+        thenBox.addView(thenArrow, lp(S.i(34), S.i(34)))
+        view.addView(thenBox, flp(WRAP, S.i(44), Gravity.START or Gravity.TOP).apply { setMargins(S.i(14), S.i(14 + 112), 0, 0) })
         status.background = roundBg(C.FLOAT, 12f)
         status.pad(12f, 8f)
-        view.addView(status, flp(tw, WRAP, Gravity.START or Gravity.TOP).apply { setMargins(S.i(14), S.i(14 + 118), S.i(14), 0) })
+        view.addView(status, flp(tw, WRAP, Gravity.START or Gravity.TOP).apply { setMargins(S.i(14), S.i(14 + 166), S.i(14), 0) })
 
         // ---- driving: arrival time at the bottom, buttons at the right
         etaBox.background = roundBg(C.FLOAT, 16f, C.BORDER)
@@ -328,15 +338,20 @@ class NavPage(private val a: MainActivity, private val portrait: Boolean) {
         mapCtl.showIf(!driving)
         map.pannable = !driving
         turnBox.showIf(driving)
+        if (!driving) thenBox.showIf(false)
         etaBox.showIf(driving)
         side.showIf(driving)
+        if (!Prefs.navCar) { map.marker = null; markerKey = "" }
         run {
+            if (!Prefs.navCar) return@run
             val c = if (Prefs.carColor in CarArt.COLORS) Prefs.carColor else "silver"
             if (c != markerKey) {
                 markerKey = c
                 marker = try { a.assets.open("car/s3/rear_$c.webp").use { android.graphics.BitmapFactory.decodeStream(it) } } catch (_: Exception) { null }
             }
             map.marker = marker
+        }
+        run {
             if (driving && !overview && !Guide.snapLat.isNaN()) { map.routeFrom = Guide.seg + 1; map.routeHead = doubleArrayOf(Guide.snapLat, Guide.snapLon) }
             else { map.routeFrom = 0; map.routeHead = null }
         }
@@ -375,20 +390,42 @@ class NavPage(private val a: MainActivity, private val portrait: Boolean) {
             status.showIf(Guide.status.isNotEmpty() && Guide.status != "Arrived")
             map.route = r.points
             map.mark = m?.takeIf { it.type != "arrive" && it.type != "depart" }?.let { doubleArrayOf(it.lat, it.lon) }
+            val then = thenAfter(r, Guide.next)
+            thenArrow.m = then
+            thenBox.showIf(then != null && Guide.status != "Arrived")
         }
         muteBtn.alpha = if (Guide.muted) 0.45f else 1f
         overviewBtn.fg = if (overview) C.accent else C.TEXT
         overviewBtn.invalidate()
         if (overview) { map.mode = 1; map.headingUp = false; map.tilt = 0f }
         else {
-            map.mode = 0; map.headingUp = true; map.tilt = if (Prefs.mapTilt) 55f else 0f; map.carAt = if (portrait) 0.75f else 0.82f
+            map.mode = 0; map.headingUp = true; map.tilt = if (Prefs.mapTilt) 45f else 0f; map.carAt = if (portrait) 0.75f else 0.80f
+            // like Google Maps: farther out at speed, close in as a turn comes up
             val k = Gps.speedKmh
-            map.zoom = when { k > 90 -> 15; k > 50 -> 16; else -> 17 }
+            map.zoom = when {
+                Guide.toNext < 250.0 -> 17
+                k > 90 -> 15
+                k > 50 || Guide.toNext > 2000.0 -> 16
+                else -> 17
+            }
         }
         map.invalidate()
     }
 
+    /** The turn after the next one, when it follows within 400 m (Google Maps shows it as "Then"). */
+    private fun thenAfter(r: Route, next: Int): Maneuver? {
+        val m = r.maneuvers.getOrNull(next) ?: return null
+        val t = r.maneuvers.getOrNull(next + 1) ?: return null
+        if (t.type == "depart" || t.type == "continue") return null
+        return t.takeIf { it.at - m.at in 0.0..400.0 }
+    }
+
     companion object {
+        private val NAV_GREEN = 0xFF0B8043.toInt()
+        private val NAV_GREEN_DARK = 0xFF066A35.toInt()
+        private val NAV_GREEN_NIGHT = 0xFF146C43.toInt()
+        private val NAV_GREEN_DARK_NIGHT = 0xFF0D5434.toInt()
+
         /** Offline maps: what's downloaded, downloads in progress, and download another one. */
         fun manageMaps(a: MainActivity) {
             OfflineMaps.load(a)

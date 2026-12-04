@@ -153,6 +153,7 @@ class SourcesPage(private val a: MainActivity, portrait: Boolean, private val w:
         row("Units", segmented(listOf("Metric", "Imperial"), { if (Prefs.imperial) 1 else 0 }) { i -> Prefs.imperial = i == 1; a.rebuild() })
         row("Full screen (hide system bars)", segmented(listOf("Off", "On"), { if (Prefs.fullscreen) 1 else 0 }) { i -> Prefs.fullscreen = i == 1; a.applyFullscreen() })
         row("Map angle while navigating (Tilted looks like Google Maps; Flat is lighter if the screen is slow)", segmented(listOf("Flat", "Tilted"), { if (Prefs.mapTilt) 1 else 0 }) { i -> Prefs.mapTilt = i == 1 })
+        row("Your position while navigating", segmented(listOf("Blue arrow", "My car"), { if (Prefs.navCar) 1 else 0 }) { i -> Prefs.navCar = i == 1 })
         row("Home screen panels (car vs map size on the Tesla page)",
             segmented(listOf("Big map", "Balanced", "Big car"), { listOf("map", "balanced", "car").indexOf(Prefs.homeSplit).coerceAtLeast(0) }) { i ->
                 Prefs.homeSplit = listOf("map", "balanced", "car")[i]; a.rebuild()

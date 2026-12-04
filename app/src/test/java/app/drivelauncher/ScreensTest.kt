@@ -280,7 +280,7 @@ class ScreensTest {
                 Maneuver(pts.last()[0], pts.last()[1], "arrive", "", 0, "")), 2600.0, 420.0, "online")
             Guide.setForTest(act, Dest("Central Embassy", "Ploenchit Road", pts.last()[0], pts.last()[1]), r, 700.0)
             act.show(MainActivity.Page.NAV); save(act, "$name-$sk-nav-driving")
-            Prefs.plateText = "ABC 1234"; act.show(MainActivity.Page.NAV); save(act, "$name-$sk-nav-plate"); Prefs.plateText = ""
+            Prefs.navCar = true; Prefs.plateText = "ABC 1234"; act.show(MainActivity.Page.NAV); save(act, "$name-$sk-nav-plate"); Prefs.plateText = ""; Prefs.navCar = false
             Prefs.mapTilt = false; act.show(MainActivity.Page.NAV); save(act, "$name-$sk-nav-flat"); Prefs.mapTilt = true
             act.showHome(0); save(act, "$name-$sk-nav-home")
             Guide.stop()

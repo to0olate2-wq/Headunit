@@ -95,6 +95,8 @@ object Prefs {
     /** Tilted (perspective) map while guiding. */
     var speedCams: Boolean get() = gb("speedCams", true); set(v) = sb("speedCams", v)
     var mapTilt: Boolean get() = gb("mapTilt", true); set(v) = sb("mapTilt", v)
+    /** While navigating, show the car picture instead of Google Maps' blue arrow. */
+    var navCar: Boolean get() = gb("navCar", false); set(v) = sb("navCar", v)
     var mapZoom: Int
         get() = p.getInt("mapZoom", 16)
         set(v) = p.edit().putInt("mapZoom", v).apply()

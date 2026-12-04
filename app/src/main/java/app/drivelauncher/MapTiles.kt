@@ -50,10 +50,12 @@ class TileMapView(ctx: Context) : View(ctx) {
     var showParking = true
     /** Turn the map so the road ahead points up (navigation). */
     var headingUp = false
-    /** Tilt of the map plane in degrees (0 = flat). Only used while the map turns with the car. */
+    /** Tilt of the map plane in degrees (0 = flat, at most 60). Only used while the map turns with the car. */
     var tilt = 0f
     /** Car picture drawn instead of the arrow while the map turns with the car (null = arrow). */
     var marker: android.graphics.Bitmap? = null
+    /** Google Maps look for guidance: blue route with a dark edge and a blue arrow. */
+    var googleStyle = false
     /** Route drawn only from this point on (the road already driven is left out), starting at [routeHead]. */
     var routeFrom = 0
     var routeHead: DoubleArray? = null
@@ -220,55 +222,77 @@ class TileMapView(ctx: Context) : View(ctx) {
         val y0 = uy(cLat) * world - ay
         lastCLat = cLat; lastCLon = cLon; lastWorld = world
         val rotate = headingUp && mode == 0
-        // when the map turns around the car, it needs the tiles within reach of the farthest corner (not more:
-        // too many tiles meant the offline map never finished drawing)
+        // Camera: the map turns around the car (rotate) and, while guiding, the ground plane leans back with a
+        // real perspective (near road big, far road small, the screen always fully covered).
+        // Ground point (dx, dy) relative to the car -> screen: (dx / W, cos(t) * dy / W), W = 1 - k * dy.
+        val tiltDeg = if (rotate) tilt.coerceIn(0f, 60f) else 0f
+        val tilted = tiltDeg > 0.5f
+        val cosT = kotlin.math.cos(Math.toRadians(tiltDeg.toDouble())).toFloat()
+        val persp = if (tilted) kotlin.math.sin(Math.toRadians(tiltDeg.toDouble())).toFloat() / (1.6f * h) else 0f
+        fun wAt(dy: Float) = 1f - persp * dy
+        // the ground seen through the screen edges (top edge is the farthest road)
+        val dyTop = (-ay / (cosT - ay * persp)).coerceAtLeast(-6f * h)
+        val dyBot = (h - ay) / (cosT + (h - ay) * persp)
         val tx0: Int; val tx1: Int; val ty0: Int; val ty1: Int
+        val bRad = Math.toRadians(bearing.toDouble())
+        val cosB = kotlin.math.cos(bRad); val sinB = kotlin.math.sin(bRad)
         if (rotate) {
-            val k = if (tilt > 0f) 1.55f else 1f
-            val reach = k * max(max(kotlin.math.hypot(ax, ay), kotlin.math.hypot(w - ax, ay)), max(kotlin.math.hypot(ax, h - ay), kotlin.math.hypot(w - ax, h - ay)))
-            tx0 = floor((x0 + ax - reach) / ts).toInt(); tx1 = floor((x0 + ax + reach) / ts).toInt()
-            ty0 = floor((y0 + ay - reach) / ts).toInt(); ty1 = floor((y0 + ay + reach) / ts).toInt()
+            var mnX = Double.MAX_VALUE; var mxX = -Double.MAX_VALUE; var mnY = Double.MAX_VALUE; var mxY = -Double.MAX_VALUE
+            for (dy in floatArrayOf(dyTop, dyBot)) for (u in floatArrayOf(-ax, w - ax)) {
+                val gx = (u * wAt(dy)).toDouble(); val gy = dy.toDouble()
+                // back from the turned screen to the north-up map
+                val mx = gx * cosB - gy * sinB; val my = gx * sinB + gy * cosB
+                mnX = min(mnX, mx); mxX = max(mxX, mx); mnY = min(mnY, my); mxY = max(mxY, my)
+            }
+            tx0 = floor((x0 + ax + mnX) / ts).toInt(); tx1 = floor((x0 + ax + mxX) / ts).toInt()
+            ty0 = floor((y0 + ay + mnY) / ts).toInt(); ty1 = floor((y0 + ay + mxY) / ts).toInt()
         } else {
             tx0 = floor(x0 / ts).toInt(); tx1 = floor((x0 + w) / ts).toInt()
             ty0 = floor(y0 / ts).toInt(); ty1 = floor((y0 + h) / ts).toInt()
         }
         c.save()
-        val tilted = rotate && tilt > 0f
         if (tilted) {
-            try {
-                // ground rectangle (around the car) pulled into a trapezoid: far road narrows toward the top
-                val k = (tilt / 55f).coerceIn(0.2f, 1.4f)
-                val sx0 = -0.35f * w; val sx1 = 1.35f * w; val sy0 = -0.8f * h; val sy1 = h
-                val topIn = 0.2f * w * k.coerceAtMost(1.2f)
-                val src = floatArrayOf(sx0, sy0, sx1, sy0, sx1, sy1, sx0, sy1)
-                val dst = floatArrayOf(topIn, 0f, w - topIn, 0f, 1.25f * w, h, -0.25f * w, h)
-                tiltM.setPolyToPoly(src, 0, dst, 0, 4)
-                val pt = floatArrayOf(ax, ay); tiltM.mapPoints(pt)
-                tiltM.postTranslate(ax - pt[0], ay - pt[1])
-                c.concat(tiltM)
-            } catch (_: Throwable) {}
+            tiltM.setValues(floatArrayOf(1f, 0f, 0f, 0f, cosT, 0f, 0f, -persp, 1f))
+            tiltM.preTranslate(-ax, -ay)
+            tiltM.postTranslate(ax, ay)
+            c.concat(tiltM)
         }
         if (rotate) c.rotate(-bearing, ax, ay)
+        /** Is a tile (centre cx, cy in world pixels, size sz) on screen? Returns its size on screen (0 = off). */
+        fun onScreen(cx: Double, cy: Double, sz: Float): Float {
+            if (!rotate) return 1f
+            val mx = cx - x0 - ax; val my = cy - y0 - ay
+            val gx = (mx * cosB + my * sinB).toFloat(); val gy = (-mx * sinB + my * cosB).toFloat()
+            val r = sz * 0.75f
+            if (gy < dyTop - r || gy > dyBot + r) return 0f
+            val wd = wAt(gy.coerceIn(dyTop, dyBot))
+            if (gx < -ax * wd - r * 1.5f || gx > (w - ax) * wd + r * 1.5f) return 0f
+            return 1f / wd
+        }
         var drawn = 0
-        for (ty in ty0..ty1) {
-            if (ty < 0 || ty >= n) continue
-            for (tx in tx0..tx1) {
-                if (tilted) {
-                    // skip tiles that fall outside the stretched ground area
-                    val cx = (tx + 0.5) * ts - x0 - ax; val cy = (ty + 0.5) * ts - y0 - ay
-                    val a = Math.toRadians(-bearing.toDouble())
-                    val rx = ax + cx * Math.cos(a) - cy * Math.sin(a); val ry = ay + cx * Math.sin(a) + cy * Math.cos(a)
-                    if (rx < -0.35 * w - ts || rx > 1.35 * w + ts || ry < -0.8 * h - ts || ry > h + ts) continue
+        fun drawTiles(zz: Int, size: Float, a0: Int, a1: Int, b0: Int, b1: Int, minScale: Float, maxScale: Float = Float.MAX_VALUE) {
+            val nn = 1 shl zz
+            for (ty in b0..b1) {
+                if (ty < 0 || ty >= nn) continue
+                for (tx in a0..a1) {
+                    val sc = onScreen((tx + 0.5) * size, (ty + 0.5) * size, size)
+                    if (sc <= 0f || sc < minScale || sc > maxScale) continue
+                    val bmp = tile(src, zz, ((tx % nn) + nn) % nn, ty)
+                    val left = floor(tx * size.toDouble() - x0).toFloat()
+                    val top = floor(ty * size.toDouble() - y0).toFloat()
+                    // whole pixels plus 1 px overlap so no hairline seams show between tiles
+                    rf.set(left, top, left + size.roundToInt() + 1f, top + size.roundToInt() + 1f)
+                    if (bmp != null) { c.drawBitmap(bmp, null, rf, tilePaint); drawn++ }
                 }
-                val txw = ((tx % n) + n) % n
-                val bmp = tile(src, z, txw, ty)
-                val left = floor(tx * ts.toDouble() - x0).toFloat()
-                val top = floor(ty * ts.toDouble() - y0).toFloat()
-                // whole pixels plus 1 px overlap so no hairline seams show between tiles
-                rf.set(left, top, left + ts.roundToInt() + 1f, top + ts.roundToInt() + 1f)
-                if (bmp != null) { c.drawBitmap(bmp, null, rf, tilePaint); drawn++ }
             }
         }
+        if (tilted && z > 3) {
+            // far road: one zoom level coarser (a quarter of the tiles) under everything; near road sharp on top
+            val cs = ts * 2f
+            drawTiles(z - 1, cs, floor((tx0 * ts) / cs).toInt(), floor(((tx1 + 1) * ts) / cs).toInt(),
+                floor((ty0 * ts) / cs).toInt(), floor(((ty1 + 1) * ts) / cs).toInt(), 0f, 0.75f)
+            drawTiles(z, ts, tx0, tx1, ty0, ty1, 0.55f)
+        } else drawTiles(z, ts, tx0, tx1, ty0, ty1, 0f)
         if (drawn == 0 && !offline) text(c, "Loading map… (needs internet the first time)", w / 2, h * 0.3f)
         fun sx(lo: Double) = (ux(lo) * world - x0).toFloat()
         fun sy(la: Double) = (uy(la) * world - y0).toFloat()
@@ -282,11 +306,16 @@ class TileMapView(ctx: Context) : View(ctx) {
             else path.moveTo(sx(r[from][1]), sy(r[from][0]))
             for (i in from + 1 until r.size) path.lineTo(sx(r[i][1]), sy(r[i][0]))
             p.style = Paint.Style.STROKE; p.strokeJoin = Paint.Join.ROUND; p.strokeCap = Paint.Cap.ROUND
-            p.strokeWidth = S.p(8f); p.color = C.BG; c.drawPath(path, p)
-            p.strokeWidth = S.p(5f); p.color = C.accent; c.drawPath(path, p)
+            if (googleStyle) {
+                p.strokeWidth = S.p(12f); p.color = if (C.night) 0xFF1A4FA3.toInt() else 0xFF1558C0.toInt(); c.drawPath(path, p)
+                p.strokeWidth = S.p(8f); p.color = NAV_BLUE; c.drawPath(path, p)
+            } else {
+                p.strokeWidth = S.p(8f); p.color = C.BG; c.drawPath(path, p)
+                p.strokeWidth = S.p(5f); p.color = C.accent; c.drawPath(path, p)
+            }
             p.style = Paint.Style.FILL
             if (from == 0) { p.color = C.BLUE; c.drawCircle(sx(r[0][1]), sy(r[0][0]), S.p(7f), p) }
-            p.color = C.accent; c.drawCircle(sx(r.last()[1]), sy(r.last()[0]), S.p(7f), p)
+            p.color = if (googleStyle) 0xFFEA4335.toInt() else C.accent; c.drawCircle(sx(r.last()[1]), sy(r.last()[0]), S.p(7f), p)
         }
         mark?.let { m ->
             p.style = Paint.Style.FILL; p.color = C.BG
@@ -319,24 +348,26 @@ class TileMapView(ctx: Context) : View(ctx) {
         val mk = marker
         if (mode == 0 && rotate && mk != null) {
             // small rendered Sonata seen from behind, road straight up from it
-            val cw = S.p(80f); val ch = cw * mk.height / mk.width
+            val cw = S.p(56f); val ch = cw * mk.height / mk.width
             p.style = Paint.Style.FILL
             rf.set(ax - cw / 2, ay - ch * 0.6f, ax + cw / 2, ay + ch * 0.4f)
             c.drawBitmap(mk, null, rf, tilePaint)
             Plate.draw(context, c, "rear", rf, mk.width, mk.height)
-        } else if (mode == 0) {
-            val k = S.p(1f)
+        } else if (mode == 0 || (mode == 1 && !lat.isNaN())) {
+            // whole-route view too: the arrow where the car is
+            val k = S.p(if (googleStyle) 1.2f else 1f)
             c.save()
-            c.translate(ax, ay)
+            if (mode == 0) c.translate(ax, ay) else c.translate(sx(lon), sy(lat))
             c.rotate(if (rotate) 0f else bearing)
             p.style = Paint.Style.FILL
             // direction cone
-            p.shader = android.graphics.LinearGradient(0f, 0f, 0f, -70f * k, withAlpha(C.accent, 0.38f), withAlpha(C.accent, 0f), android.graphics.Shader.TileMode.CLAMP)
+            val arrowColor = if (googleStyle) NAV_BLUE else C.accent
+            p.shader = android.graphics.LinearGradient(0f, 0f, 0f, -70f * k, withAlpha(arrowColor, 0.38f), withAlpha(arrowColor, 0f), android.graphics.Shader.TileMode.CLAMP)
             path.reset(); path.moveTo(0f, 0f); path.lineTo(-34f * k, -70f * k); path.lineTo(34f * k, -70f * k); path.close()
             c.drawPath(path, p)
             p.shader = null
             // glow
-            p.color = withAlpha(C.accent, 0.20f)
+            p.color = withAlpha(arrowColor, 0.20f)
             c.drawCircle(0f, 0f, 24f * k, p)
             // chevron
             path.reset()
@@ -347,7 +378,7 @@ class TileMapView(ctx: Context) : View(ctx) {
             c.drawPath(path, p)
             p.clearShadowLayer()
             p.style = Paint.Style.FILL
-            p.color = C.accent
+            p.color = arrowColor
             c.drawPath(path, p)
             c.restore()
         }
@@ -439,6 +470,8 @@ class TileMapView(ctx: Context) : View(ctx) {
                       val render: ((Int, Int, Int) -> Bitmap?)? = null, val url: (Int, Int, Int) -> String)
 
     companion object {
+        /** Google Maps' route and arrow blue. */
+        val NAV_BLUE = 0xFF4A8CF7.toInt()
         const val UA = "DriveLauncher/0.2 (personal car head-unit launcher; github.com/to0olate2-wq/Headunit)"
         private val NIGHT = listOf(
             Src("esridg", 16, "Esri, HERE, Garmin, © OpenStreetMap contributors", false) { z, x, y ->
