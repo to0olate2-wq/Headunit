@@ -33,6 +33,8 @@ class NavPage(private val a: MainActivity, private val portrait: Boolean) {
 
     // driving panel
     private val turnBox = a.hbox(14f)
+    private var camBearing = Float.NaN
+    private var camAt = 0L
     private val arrow = ArrowView()
     /** Text on the next-turn panel (white on the gradient themes). */
     private val onTurn = if (Skin.glowy || Skin.lux) C.ON_GRAD else C.ON_ACCENT
@@ -326,7 +328,23 @@ class NavPage(private val a: MainActivity, private val portrait: Boolean) {
         turnBox.showIf(driving)
         etaBox.showIf(driving)
         side.showIf(driving)
-        if (!Gps.lat.isNaN()) map.setPosition(Gps.lat, Gps.lon, Gps.bearing)
+        if (driving && !overview && !Guide.roadBearing.isNaN() && !Guide.snapLat.isNaN()) {
+            // road straight up: turn toward the road direction a little at a time, car on the route line
+            val now = android.os.SystemClock.elapsedRealtime()
+            val tgt = Guide.roadBearing.toDouble()
+            if (camBearing.isNaN() || now - camAt > 5000) camBearing = tgt.toFloat()
+            else {
+                val dt = ((now - camAt) / 1000f).coerceIn(0f, 1f)
+                val d = Geo.turn(camBearing.toDouble(), tgt)
+                val step = (60f * dt).coerceAtLeast(0.5f)
+                camBearing = ((camBearing + d.coerceIn(-step.toDouble(), step.toDouble()) + 360.0) % 360.0).toFloat()
+            }
+            camAt = now
+            map.setPosition(Guide.snapLat, Guide.snapLon, camBearing)
+        } else {
+            camBearing = Float.NaN
+            if (!Gps.lat.isNaN()) map.setPosition(Gps.lat, Gps.lon, Gps.bearing)
+        }
         if (!driving) {
             map.headingUp = true; map.tilt = 0f; map.carAt = 0.66f
             if (Gps.lastFix != lastFix) { lastFix = Gps.lastFix; if (preview == null) refreshNote() }
@@ -351,7 +369,7 @@ class NavPage(private val a: MainActivity, private val portrait: Boolean) {
         overviewBtn.invalidate()
         if (overview) { map.mode = 1; map.headingUp = false; map.tilt = 0f }
         else {
-            map.mode = 0; map.headingUp = true; map.tilt = if (Prefs.mapTilt) 55f else 0f; map.carAt = if (portrait) 0.7f else 0.78f
+            map.mode = 0; map.headingUp = true; map.tilt = if (Prefs.mapTilt) 55f else 0f; map.carAt = if (portrait) 0.75f else 0.82f
             val k = Gps.speedKmh
             map.zoom = when { k > 90 -> 15; k > 50 -> 16; else -> 17 }
         }

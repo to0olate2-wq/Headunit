@@ -460,6 +460,18 @@ object Guide {
         seg = best
         offBy = bestD
         done = r.cum[best] + (r.cum[best + 1] - r.cum[best]) * bestT
+        // the car on the road line, and the road direction a little ahead: the map is turned by this while guiding
+        val sp = r.points[best]; val sq = r.points[best + 1]
+        snapLat = sp[0] + (sq[0] - sp[0]) * bestT; snapLon = sp[1] + (sq[1] - sp[1]) * bestT
+        if (bestD < 30.0) {
+            var j = best + 1; var acc = Geo.dist(snapLat, snapLon, sq[0], sq[1])
+            var tla = sq[0]; var tlo = sq[1]
+            while (acc < 40.0 && j < r.points.size - 1) {
+                val a0 = r.points[j]; val a1 = r.points[j + 1]
+                acc += Geo.dist(a0[0], a0[1], a1[0], a1[1]); tla = a1[0]; tlo = a1[1]; j++
+            }
+            roadBearing = if (Geo.dist(snapLat, snapLon, tla, tlo) > 3.0) Geo.bearing(snapLat, snapLon, tla, tlo).toFloat() else Float.NaN
+        } else { roadBearing = Float.NaN }
         while (next < r.maneuvers.size - 1 && r.maneuvers[next].at <= done + 8) next++
         val m = r.maneuvers.getOrNull(next)
         toNext = if (m != null) max(0.0, m.at - done) else 0.0
@@ -469,6 +481,8 @@ object Guide {
     }
 
     private var offBy = 0.0
+    /** The car snapped onto the route line, and the road direction ahead (NaN when off the route). */
+    var snapLat = Double.NaN; var snapLon = Double.NaN; var roadBearing = Float.NaN
 
     private fun speak(m: Maneuver, kmh: Float) {
         val v = max(kmh / 3.6, 8.0) // m/s
