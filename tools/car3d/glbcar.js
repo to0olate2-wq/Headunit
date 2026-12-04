@@ -198,6 +198,8 @@ function carGroup(paint, opts) {
     clearcoat: 1.0, clearcoatRoughness: 0.03, envMapIntensity: paint.env ?? 1.0,
   });
   bodyMeshes().forEach(m => { grp.traverse(o => { if (o.name === m.name && o.isMesh) o.material = paintMat; }); });
+  // blank number plates: the app writes the owner's text on top (see plateQuads)
+  grp.traverse(o => { if (o.isMesh && o.material && /licenseplate/i.test(o.material.name || '')) o.material = plateMat(); });
   grp.updateMatrixWorld(true);
   if (!opts.wheels) {
     grp.traverse(o => { if (wheels.some(w => w.name === o.name)) o.visible = false; });
@@ -221,6 +223,37 @@ function carGroup(paint, opts) {
   return out;
 }
 
+let _plateMat = null;
+function plateMat() {
+  if (_plateMat) return _plateMat;
+  const c = document.createElement('canvas'); c.width = 512; c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#f2f3f1'; g.fillRect(0, 0, 512, 128);
+  g.strokeStyle = '#4a4d52'; g.lineWidth = 6; g.strokeRect(5, 5, 502, 118);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  _plateMat = new THREE.MeshStandardMaterial({ map: t, roughness: 0.55, metalness: 0.0, side: THREE.DoubleSide });
+  return _plateMat;
+}
+// where each plate lands in a picture: 4 corners (TL, TR, BR, BL) in pixels, from the rendered camera
+function plateQuads(car, cam, w, h) {
+  const out = {};
+  car.updateMatrixWorld(true);
+  for (const k of ['F', 'R']) {
+    const box = new THREE.Box3(); let any = false;
+    car.traverse(o => { if (o.isMesh && o.material === _plateMat) {
+      let p = o, isK = false; while (p) { if (new RegExp('licenseplate_' + k, 'i').test(p.name || '')) { isK = true; break; } p = p.parent; }
+      if (isK) { box.expandByObject(o); any = true; } } });
+    if (!any) continue;
+    const x = k === 'F' ? box.max.x : box.min.x;
+    const pts = [[x, box.max.y, box.min.z], [x, box.max.y, box.max.z], [x, box.min.y, box.max.z], [x, box.min.y, box.min.z]]
+      .map(p => { const v = new THREE.Vector3(...p).project(cam); return [(v.x + 1) / 2 * w, (1 - v.y) / 2 * h]; });
+    const bytop = [...pts].sort((a, b) => a[1] - b[1]);
+    const top = bytop.slice(0, 2).sort((a, b) => a[0] - b[0]), bot = bytop.slice(2).sort((a, b) => a[0] - b[0]);
+    out[k] = [top[0], top[1], bot[1], bot[0]].map(p => p.map(v => +v.toFixed(1)));
+  }
+  return out;
+}
+window.lastPlates = {};
 // ---------------------------------------------------------------- render API (same contract as premium.js)
 export const FRAME = { X0: -0.05, X1: L + 0.05, Y0: -0.02, Y1: Math.max(1.50, H + 0.05) };
 window.renderSide = (paint, opts = {}) => {
@@ -255,6 +288,8 @@ window.renderParked = (paint, opts = {}) => {
   const tx = L / 2 + 0.15, ty = 0.62;
   cam.position.set(tx + dist * Math.cos(el) * Math.cos(az), ty + dist * Math.sin(el), dist * Math.cos(el) * Math.sin(az));
   cam.lookAt(tx, ty, 0);
+  cam.updateMatrixWorld(true); cam.updateProjectionMatrix();
+  window.lastPlates = opts.mirror ? {} : plateQuads(car, cam, w, h);
   return shot(s, cam, w, h);
 };
 window.meta = { L, H, WR, WF, WY, TIRE_R, FRAME, wheels: wstats.length, wheelX: wstats.map(w => [+w.x.toFixed(3), +w.z.toFixed(3), +w.r.toFixed(3)]) };

@@ -123,6 +123,12 @@ class SourcesPage(private val a: MainActivity, portrait: Boolean, private val w:
                 Prefs.carPhoto = false; Prefs.carPreset = ""
                 CarArt.reset(); a.rebuild(); a.show(MainActivity.Page.SOURCES)
             })
+        row("Number plate text on the Sonata (blank = no text)",
+            dynButton({ Plate.clean(Prefs.plateText).ifEmpty { "Blank plate" } }) {
+                a.form("Number plate", listOf(Field("Letters and digits, up to 8", Plate.clean(Prefs.plateText), false)), null) { v, _ ->
+                    Prefs.plateText = Plate.clean(v[0]); CarArt.reset(); a.rebuild(); a.show(MainActivity.Page.SOURCES)
+                }
+            })
         row("Your own car photo instead (a cut-out picture looks best)",
             button("Choose photo").apply { setOnClickListener { a.pickImage(MainActivity.REQ_CAR) } },
             dynButton({ if (Prefs.carPhoto) "Use 3D car" else "-" }) {

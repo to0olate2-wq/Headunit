@@ -471,6 +471,7 @@ object CarArt {
         p.shader = null
         rf.set(cx - w / 2f, top, cx + w / 2f, top + h)
         c.drawBitmap(b, null, rf, bp)
+        app?.let { Plate.draw(it, c, "parked", rf, b.width, b.height) }
         if (stage) {
             mirror(c, b, cx - w / 2f, top, cx + w / 2f, ground)
             if (sheenPhase in 0f..1f) sheen(c, b, cx - w / 2f, top, cx + w / 2f, top + h, sheenPhase)

@@ -280,6 +280,7 @@ class ScreensTest {
                 Maneuver(pts.last()[0], pts.last()[1], "arrive", "", 0, "")), 2600.0, 420.0, "online")
             Guide.setForTest(act, Dest("Central Embassy", "Ploenchit Road", pts.last()[0], pts.last()[1]), r, 700.0)
             act.show(MainActivity.Page.NAV); save(act, "$name-$sk-nav-driving")
+            Prefs.plateText = "ABC 1234"; act.show(MainActivity.Page.NAV); save(act, "$name-$sk-nav-plate"); Prefs.plateText = ""
             Prefs.mapTilt = false; act.show(MainActivity.Page.NAV); save(act, "$name-$sk-nav-flat"); Prefs.mapTilt = true
             act.showHome(0); save(act, "$name-$sk-nav-home")
             Guide.stop()
@@ -299,6 +300,9 @@ class ScreensTest {
         Prefs.carBody = "s3"; Prefs.carPhoto = false; Prefs.carPreset = ""; CarArt.reset()
         CarArt.Mode.force = false; act.showHome(0); save(act, "$name-tesla-parked-s3"); CarArt.Mode.force = null
         CarArt.Mode.force = true; act.showHome(0); Thread.sleep(700); save(act, "$name-tesla-driving-s3"); CarArt.Mode.force = null
+        Prefs.plateText = "ABC 1234"; CarArt.reset()
+        CarArt.Mode.force = false; act.showHome(0); save(act, "$name-tesla-parked-s3-plate"); CarArt.Mode.force = null
+        Prefs.plateText = ""; CarArt.reset()
         Prefs.carBody = ""; CarArt.reset()
         Prefs.theme = "day"
         act.applyTheme()

@@ -57,6 +57,7 @@ object Prefs {
     /** auto | maps | waze */
     var navApp: String get() = gs("navApp", "auto"); set(v) = ss("navApp", v)
     /** Paint colour of the car picture (see [CarArt.COLORS]). */
+    var plateText: String get() = gs("plateText", ""); set(v) = ss("plateText", v)
     var carColor: String get() = gs("carColor", "silver"); set(v) = ss("carColor", v)
     /** Show the owner's own car photo (files/car.png) instead of the rendered car. */
     var carPhoto: Boolean get() = gb("carPhoto", false); set(v) = sb("carPhoto", v)

@@ -271,6 +271,7 @@ class TileMapView(ctx: Context) : View(ctx) {
             p.style = Paint.Style.FILL
             rf.set(ax - cw / 2, ay - ch * 0.6f, ax + cw / 2, ay + ch * 0.4f)
             c.drawBitmap(mk, null, rf, tilePaint)
+            Plate.draw(context, c, "rear", rf, mk.width, mk.height)
         } else if (mode == 0) {
             val k = S.p(1f)
             c.save()

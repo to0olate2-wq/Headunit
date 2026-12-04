@@ -42,6 +42,8 @@ async def main():
                 t = time.time()
                 url = await pg.evaluate(f"(a) => window.{fn}(...a)", args)
                 open(f"{OUT}/{name}.png", "wb").write(base64.b64decode(url.split(",")[1]))
+                pl = await pg.evaluate("window.lastPlates")
+                if pl: open(f"{OUT}/{name}.plates.json", "w").write(json.dumps(pl))
                 print(name, round(time.time() - t, 1), "s")
             await b.close()
     finally:
