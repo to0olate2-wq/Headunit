@@ -400,7 +400,8 @@ object Guide {
         set(v) = Prefs.sb("navMuted", v)
 
     private var app: Context? = null
-    private var seg = 0
+    var seg = 0
+        private set
     private var offCount = 0
     private var lastReroute = 0L
     private var rerouting = false

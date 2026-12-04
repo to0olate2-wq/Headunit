@@ -52,6 +52,11 @@ class TileMapView(ctx: Context) : View(ctx) {
     var headingUp = false
     /** Tilt of the map plane in degrees (0 = flat). Only used while the map turns with the car. */
     var tilt = 0f
+    /** Car picture drawn instead of the arrow while the map turns with the car (null = arrow). */
+    var marker: android.graphics.Bitmap? = null
+    /** Route drawn only from this point on (the road already driven is left out), starting at [routeHead]. */
+    var routeFrom = 0
+    var routeHead: DoubleArray? = null
     private val tiltM = android.graphics.Matrix()
     /** Where the car sits, as a share of the height (follow mode). */
     var carAt = 0.62f
@@ -219,13 +224,16 @@ class TileMapView(ctx: Context) : View(ctx) {
         // route
         if (r != null && r.size >= 2) {
             path.reset()
-            path.moveTo(sx(r[0][1]), sy(r[0][0]))
-            for (i in 1 until r.size) path.lineTo(sx(r[i][1]), sy(r[i][0]))
+            val from = routeFrom.coerceIn(0, r.size - 2)
+            val hd = routeHead
+            if (hd != null && from > 0) { path.moveTo(sx(hd[1]), sy(hd[0])); path.lineTo(sx(r[from][1]), sy(r[from][0])) }
+            else path.moveTo(sx(r[from][1]), sy(r[from][0]))
+            for (i in from + 1 until r.size) path.lineTo(sx(r[i][1]), sy(r[i][0]))
             p.style = Paint.Style.STROKE; p.strokeJoin = Paint.Join.ROUND; p.strokeCap = Paint.Cap.ROUND
             p.strokeWidth = S.p(8f); p.color = C.BG; c.drawPath(path, p)
             p.strokeWidth = S.p(5f); p.color = C.accent; c.drawPath(path, p)
             p.style = Paint.Style.FILL
-            p.color = C.BLUE; c.drawCircle(sx(r[0][1]), sy(r[0][0]), S.p(7f), p)
+            if (from == 0) { p.color = C.BLUE; c.drawCircle(sx(r[0][1]), sy(r[0][0]), S.p(7f), p) }
             p.color = C.accent; c.drawCircle(sx(r.last()[1]), sy(r.last()[0]), S.p(7f), p)
         }
         mark?.let { m ->
@@ -256,7 +264,14 @@ class TileMapView(ctx: Context) : View(ctx) {
             p.shader = null
         }
         // car marker: the navigation chevron (white outline, soft shadow, direction cone and glow)
-        if (mode == 0) {
+        val mk = marker
+        if (mode == 0 && rotate && mk != null) {
+            // small rendered Sonata seen from behind, road straight up from it
+            val cw = S.p(80f); val ch = cw * mk.height / mk.width
+            p.style = Paint.Style.FILL
+            rf.set(ax - cw / 2, ay - ch * 0.6f, ax + cw / 2, ay + ch * 0.4f)
+            c.drawBitmap(mk, null, rf, tilePaint)
+        } else if (mode == 0) {
             val k = S.p(1f)
             c.save()
             c.translate(ax, ay)

@@ -33,6 +33,8 @@ class NavPage(private val a: MainActivity, private val portrait: Boolean) {
 
     // driving panel
     private val turnBox = a.hbox(14f)
+    private var markerKey = ""
+    private var marker: android.graphics.Bitmap? = null
     private var camBearing = Float.NaN
     private var camAt = 0L
     private val arrow = ArrowView()
@@ -328,6 +330,16 @@ class NavPage(private val a: MainActivity, private val portrait: Boolean) {
         turnBox.showIf(driving)
         etaBox.showIf(driving)
         side.showIf(driving)
+        run {
+            val c = if (Prefs.carColor in CarArt.COLORS) Prefs.carColor else "silver"
+            if (c != markerKey) {
+                markerKey = c
+                marker = try { a.assets.open("car/s3/rear_$c.webp").use { android.graphics.BitmapFactory.decodeStream(it) } } catch (_: Exception) { null }
+            }
+            map.marker = marker
+            if (driving && !overview && !Guide.snapLat.isNaN()) { map.routeFrom = Guide.seg + 1; map.routeHead = doubleArrayOf(Guide.snapLat, Guide.snapLon) }
+            else { map.routeFrom = 0; map.routeHead = null }
+        }
         if (driving && !overview && !Guide.roadBearing.isNaN() && !Guide.snapLat.isNaN()) {
             // road straight up: turn toward the road direction a little at a time, car on the route line
             val now = android.os.SystemClock.elapsedRealtime()
