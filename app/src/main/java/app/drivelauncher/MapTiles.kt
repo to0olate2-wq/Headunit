@@ -50,6 +50,9 @@ class TileMapView(ctx: Context) : View(ctx) {
     var showParking = true
     /** Turn the map so the road ahead points up (navigation). */
     var headingUp = false
+    /** Tilt of the map plane in degrees (0 = flat). Only used while the map turns with the car. */
+    var tilt = 0f
+    private val cam = android.graphics.Camera()
     /** Where the car sits, as a share of the height (follow mode). */
     var carAt = 0.62f
     /** Point to mark (next turn), or null. */
@@ -164,7 +167,8 @@ class TileMapView(ctx: Context) : View(ctx) {
         // too many tiles meant the offline map never finished drawing)
         val tx0: Int; val tx1: Int; val ty0: Int; val ty1: Int
         if (rotate) {
-            val reach = max(max(kotlin.math.hypot(ax, ay), kotlin.math.hypot(w - ax, ay)), max(kotlin.math.hypot(ax, h - ay), kotlin.math.hypot(w - ax, h - ay)))
+            val k = if (tilt > 0f) 1.7f else 1f
+            val reach = k * max(max(kotlin.math.hypot(ax, ay), kotlin.math.hypot(w - ax, ay)), max(kotlin.math.hypot(ax, h - ay), kotlin.math.hypot(w - ax, h - ay)))
             tx0 = floor((x0 + ax - reach) / ts).toInt(); tx1 = floor((x0 + ax + reach) / ts).toInt()
             ty0 = floor((y0 + ay - reach) / ts).toInt(); ty1 = floor((y0 + ay + reach) / ts).toInt()
         } else {
@@ -172,6 +176,18 @@ class TileMapView(ctx: Context) : View(ctx) {
             ty0 = floor(y0 / ts).toInt(); ty1 = floor((y0 + h) / ts).toInt()
         }
         c.save()
+        val tilted = rotate && tilt > 0f
+        if (tilted) {
+            try {
+                cam.save()
+                cam.setLocation(0f, 0f, -14f)
+                cam.rotateX(tilt)
+                c.translate(ax, ay)
+                cam.applyToCanvas(c)
+                c.translate(-ax, -ay)
+                cam.restore()
+            } catch (_: Throwable) {}
+        }
         if (rotate) c.rotate(-bearing, ax, ay)
         var drawn = 0
         for (ty in ty0..ty1) {
@@ -221,6 +237,14 @@ class TileMapView(ctx: Context) : View(ctx) {
             }
         }
         c.restore()
+        if (tilted) {
+            // the far edge fades into the background instead of ending in a hard line
+            val fh = h * 0.30f
+            p.style = Paint.Style.FILL
+            p.shader = android.graphics.LinearGradient(0f, 0f, 0f, fh, C.MAP_BG, (C.MAP_BG and 0x00FFFFFF), android.graphics.Shader.TileMode.CLAMP)
+            c.drawRect(0f, 0f, w, fh, p)
+            p.shader = null
+        }
         // car marker
         if (mode == 0) {
             p.style = Paint.Style.FILL

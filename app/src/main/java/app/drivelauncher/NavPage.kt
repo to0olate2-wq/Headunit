@@ -328,7 +328,7 @@ class NavPage(private val a: MainActivity, private val portrait: Boolean) {
         side.showIf(driving)
         if (!Gps.lat.isNaN()) map.setPosition(Gps.lat, Gps.lon, Gps.bearing)
         if (!driving) {
-            map.headingUp = false; map.carAt = 0.5f
+            map.headingUp = true; map.tilt = 0f; map.carAt = 0.66f
             if (Gps.lastFix != lastFix) { lastFix = Gps.lastFix; if (preview == null) refreshNote() }
             status.showIf(false)
             return
@@ -349,9 +349,9 @@ class NavPage(private val a: MainActivity, private val portrait: Boolean) {
         muteBtn.alpha = if (Guide.muted) 0.45f else 1f
         overviewBtn.fg = if (overview) C.accent else C.TEXT
         overviewBtn.invalidate()
-        if (overview) { map.mode = 1; map.headingUp = false }
+        if (overview) { map.mode = 1; map.headingUp = false; map.tilt = 0f }
         else {
-            map.mode = 0; map.headingUp = true; map.carAt = if (portrait) 0.7f else 0.74f
+            map.mode = 0; map.headingUp = true; map.tilt = if (Prefs.mapTilt) 55f else 0f; map.carAt = if (portrait) 0.7f else 0.78f
             val k = Gps.speedKmh
             map.zoom = when { k > 90 -> 15; k > 50 -> 16; else -> 17 }
         }

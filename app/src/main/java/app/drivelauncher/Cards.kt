@@ -241,6 +241,7 @@ class MapCard(private val a: MainActivity, showTurn: Boolean) : Card {
         view.background = cardBg(C.MAP_BG, clip = true)
         view.clipToOutline = true
         map.zoom = Prefs.mapZoom
+        map.headingUp = true; map.carAt = 0.66f
         view.addView(map, flp(MATCH, MATCH))
         map.setOnClickListener { a.openNav() }
         val top = a.vbox(8f)

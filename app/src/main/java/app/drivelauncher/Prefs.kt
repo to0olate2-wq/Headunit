@@ -86,6 +86,8 @@ object Prefs {
     var obdHost: String
         get() = p.getString("obdHost", "192.168.0.10:35000") ?: "192.168.0.10:35000"
         set(v) = p.edit().putString("obdHost", v).apply()
+    /** Tilted (perspective) map while guiding. */
+    var mapTilt: Boolean get() = gb("mapTilt", true); set(v) = sb("mapTilt", v)
     var mapZoom: Int
         get() = p.getInt("mapZoom", 16)
         set(v) = p.edit().putInt("mapZoom", v).apply()
