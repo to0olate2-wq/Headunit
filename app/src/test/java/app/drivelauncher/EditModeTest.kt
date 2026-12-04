@@ -52,12 +52,30 @@ class EditModeTest {
 
     private fun dlg(): AlertDialog? = ShadowDialog.getLatestDialog() as? AlertDialog
 
+    private fun tagged(): List<View> {
+        val d = dlg()?.takeIf { it.isShowing } ?: return emptyList()
+        val out = ArrayList<View>()
+        fun walk(v: View) {
+            val t = v.tag
+            if (t is String && (t.startsWith("pick:") || t.startsWith("act:"))) out.add(v)
+            if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
+        }
+        walk(d.window!!.decorView)
+        return out
+    }
+
     private fun items(): List<String> {
-        val lv: ListView = dlg()?.listView ?: return emptyList()
+        val t = tagged()
+        if (t.isNotEmpty()) return t.map { it.tag as String }
+        val lv: ListView = dlg()?.takeIf { it.isShowing }?.listView ?: return emptyList()
         return (0 until lv.adapter.count).map { lv.adapter.getItem(it).toString() }
     }
 
-    private fun click(i: Int) { val d = dlg() ?: return; d.listView.performItemClick(null, i, d.listView.adapter.getItemId(i)); idle() }
+    private fun click(i: Int) {
+        val t = tagged()
+        if (t.isNotEmpty()) { t[i].performClick(); idle(); return }
+        val d = dlg() ?: return; d.listView.performItemClick(null, i, d.listView.adapter.getItemId(i)); idle()
+    }
 
     private fun pagesNow() = HomePages.load().joinToString(" | ") { it.layout + ":" + it.cards.joinToString(",") }
 
@@ -116,7 +134,7 @@ class EditModeTest {
             try {
                 Prefs.pages = ""; act.rebuild(); idle(); act.showHome(1); idle()
                 act.editCard(1, 0); idle()
-                val m = items(); val idx = m.indexOfFirst { it.contains("Page layout") }
+                val m = items(); val idx = m.indexOfFirst { it == "act:layout" }
                 click(idx); idle()
                 val ls = HomePages.LAYOUTS.keys.toList().indexOf(id)
                 click(ls); idle()
@@ -130,7 +148,7 @@ class EditModeTest {
             try {
                 Prefs.pages = ""; act.rebuild(); idle(); act.showHome(1); idle()
                 act.editCard(1, 1); idle()
-                val m = items(); val idx = m.indexOfFirst { it.contains(name) }
+                val m = items(); val idx = m.indexOfFirst { it == "pick:$type" }
                 click(idx); idle(); act.showHome(1); Thread.sleep(200); idle()
                 val cur = HomePages.load()[1].cards[1]
                 say("CARD $type -> slot is '$cur' ${if (cur == type) "ok" else "MISMATCH"}")

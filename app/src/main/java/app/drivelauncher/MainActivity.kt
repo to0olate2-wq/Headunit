@@ -527,29 +527,72 @@ open class MainActivity : Activity() {
     fun editCard(pageIdx: Int, slot: Int) {
         val cfg = pages.getOrNull(pageIdx) ?: return
         val current = cfg.cards[slot]
-        val labels = ArrayList<String>()
-        val actions = ArrayList<() -> Unit>()
-        for ((type, name) in HomePages.CARD_TYPES) {
-            labels.add((if (type == current) "✓  " else "     ") + name)
-            actions.add { setCard(pageIdx, slot, type) }
+        val dm = resources.displayMetrics
+        val portrait = dm.heightPixels > dm.widthPixels
+        val cols = if (portrait) 2 else 4
+        val gap = S.i(12)
+        val tileW = ((dm.widthPixels * 0.9f - gap * (cols + 1) - S.i(48)) / cols).toInt()
+        val thumbH = tileW * 9 / 16
+        var dlg: android.app.AlertDialog? = null
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(S.i(24), S.i(18), S.i(24), S.i(8)) }
+        root.addView(TextView(this).apply {
+            text = "Page ${pageIdx + 1}, card ${slot + 1}: choose what goes here"
+            setTextColor(C.TEXT); setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, S.p(22f)); typeface = F.semibold
+        }, lp(MATCH, WRAP).apply { bottomMargin = S.i(10) })
+        val rows = HomePages.CARD_TYPES.keys.chunked(cols)
+        for (row in rows) {
+            val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            for (type in row) {
+                val sel = type == current
+                val tile = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL; tag = "pick:$type"; isClickable = true
+                    background = roundBg(C.CARD, 14f, if (sel) C.accent else C.BORDER)
+                    setPadding(S.i(6), S.i(6), S.i(6), S.i(6))
+                    setOnClickListener { dlg?.dismiss(); setCard(pageIdx, slot, type) }
+                }
+                val bmp = try { assets.open("cards/$type.webp").use { BitmapFactory.decodeStream(it) } } catch (_: Exception) { null }
+                tile.addView(android.widget.ImageView(this).apply {
+                    scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+                    if (bmp != null) setImageBitmap(bmp)
+                }, lp(MATCH, thumbH))
+                tile.addView(TextView(this).apply {
+                    text = (if (sel) "✓  " else "") + HomePages.label(type); gravity = Gravity.CENTER
+                    setTextColor(if (sel) C.accent else C.TEXT); setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, S.p(17f)); typeface = F.semibold
+                }, lp(MATCH, S.i(40)))
+                r.addView(tile, lp(tileW, WRAP).apply { setMargins(gap / 2, gap / 2, gap / 2, gap / 2) })
+            }
+            root.addView(r, lp(WRAP, WRAP))
         }
-        labels.add("     Android widget…"); actions.add { pickWidget(pageIdx, slot) }
-        labels.add("—  Page layout…"); actions.add { chooseLayout(pageIdx) }
-        labels.add("—  Add a new page"); actions.add {
+        val acts = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        fun act(tagName: String, label: String, go: () -> Unit) {
+            acts.addView(TextView(this).apply {
+                text = label; tag = "act:$tagName"; isClickable = true; gravity = Gravity.CENTER
+                setTextColor(C.TEXT2); setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, S.p(15f)); typeface = F.medium
+                background = roundBg(C.CARD2, 999f, C.BORDER2)
+                setPadding(S.i(16), 0, S.i(16), 0)
+                setOnClickListener { dlg?.dismiss(); go() }
+            }, lp(WRAP, S.i(44)).apply { rightMargin = S.i(8); topMargin = S.i(6) })
+        }
+        act("widget", "Android widget") { pickWidget(pageIdx, slot) }
+        act("layout", "Page layout") { chooseLayout(pageIdx) }
+        act("add", "Add page") {
             pages.add(PageCfg("grid", HomePages.defaults("grid").toMutableList()))
             HomePages.save(pages); homeIdx = pages.size - 1; rebuild()
         }
-        if (pages.size > 1) { labels.add("—  Remove this page"); actions.add {
+        if (pages.size > 1) act("remove", "Remove this page") {
             confirm("Remove this page?", "Its cards are removed; you can add pages again any time.") {
                 pages.removeAt(pageIdx); HomePages.save(pages); homeIdx = 0; cleanupWidgets(); rebuild()
             }
-        } }
-        labels.add("—  Reset home screen"); actions.add {
+        }
+        act("reset", "Reset home screen") {
             confirm("Reset the home screen?", "Back to the two standard pages.") { Prefs.pages = ""; homeIdx = 0; cleanupWidgets(); rebuild() }
         }
-        dialog().setTitle("Page ${pageIdx + 1}, card ${slot + 1}: ${HomePages.label(current)}")
-            .setItems(labels.toTypedArray()) { _, i -> actions[i]() }
-            .setNegativeButton("Cancel", null).show()
+        acts.addView(View(this), lp(0, 1, 1f))
+        act("cancel", "Cancel") { }
+        root.addView(acts, lp(MATCH, WRAP))
+        dlg = dialog().setView(root).create()
+        dlg.show()
+        dlg.window?.setLayout((dm.widthPixels * 0.94f).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT)
     }
 
     private fun setCard(pageIdx: Int, slot: Int, type: String) {

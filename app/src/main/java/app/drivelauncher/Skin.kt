@@ -63,7 +63,7 @@ object Skin {
     val radius: Float get() = when (id) { GLASS -> 26f; SPORT -> 6f; NEON -> 18f; LUX -> 14f; TESLA -> 18f; else -> 20f }
     /** Corner cut of Carbon Sport panels. */
     const val CUT = 14f
-    val dockHeight: Int get() = when (id) { GLASS, NEON, LUX -> 80; SPORT -> 72; TESLA -> 72; else -> 64 }
+    val dockHeight: Int get() = when (id) { GLASS, NEON, LUX -> 80; SPORT -> 72; TESLA -> 100; else -> 64 }
 
     /** Second colour of accent gradients (Aurora Glass blends towards violet). */
     val accent2: Int get() = when (id) {

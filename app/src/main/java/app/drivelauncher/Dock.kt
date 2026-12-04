@@ -19,8 +19,8 @@ class Dock(private val a: MainActivity, portrait: Boolean) {
     private val vol = Bar(a)
     private val gpsDot: TextView = status("GPS")
     private val obdDot: TextView = status("OBD")
-    private val wifi = IconBtn(a, Ic.WIFI, 22f).apply { contentDescription = "Wi-Fi"; setOnClickListener { SafeSettings.tapWifi(a) } }
-    private val bt = IconBtn(a, Ic.BT, 22f).apply { contentDescription = "Bluetooth"; setOnClickListener { SafeSettings.tapBt(a) } }
+    private val wifi = IconBtn(a, Ic.WIFI, if (Skin.id == Skin.TESLA) 28f else 22f).apply { contentDescription = "Wi-Fi"; setOnClickListener { SafeSettings.tapWifi(a) } }
+    private val bt = IconBtn(a, Ic.BT, if (Skin.id == Skin.TESLA) 28f else 22f).apply { contentDescription = "Bluetooth"; setOnClickListener { SafeSettings.tapBt(a) } }
     private var radios = -1
     private var radioTick = 0
     private val extra: TextView = a.label(13f, C.MUTED, F.regular).tnum()
@@ -44,7 +44,7 @@ class Dock(private val a: MainActivity, portrait: Boolean) {
     }
 
     /** Dock button styled for the theme: colourful tile (Aurora Glass), angled panel (Carbon Sport) or plain icon. */
-    private fun btn(ic: Ic, desc: String, colors: IntArray? = null, click: () -> Unit) = IconBtn(a, ic, if (Skin.glowy && colors != null) 26f else 24f).apply {
+    private fun btn(ic: Ic, desc: String, colors: IntArray? = null, click: () -> Unit) = IconBtn(a, ic, if (Skin.id == Skin.TESLA) 32f else if (Skin.glowy && colors != null) 26f else 24f).apply {
         contentDescription = desc
         setOnClickListener { click() }
         when {
@@ -59,7 +59,8 @@ class Dock(private val a: MainActivity, portrait: Boolean) {
     }
 
     private fun status(name: String): TextView = a.label(13f, C.TEXT2, F.semibold).apply {
-        text = name
+        text = if (Skin.id == Skin.TESLA) "" else name
+        contentDescription = name
         compoundDrawablePadding = S.i(6)
     }
 
@@ -81,12 +82,12 @@ class Dock(private val a: MainActivity, portrait: Boolean) {
             else -> { view.background = roundBg(C.CARD, 18f, C.BORDER); view.pad(8f, 0f) }
         }
         if (Skin.id != Skin.CLASSIC) view.dividerDrawable = GradientDrawable().apply { setSize(S.i(5), S.i(5)) }
-        val size = S.i(if (Skin.id == Skin.CLASSIC) 48 else 52)
+        val size = S.i(if (Skin.id == Skin.TESLA) 60 else if (Skin.id == Skin.CLASSIC) 48 else 52)
         fun add(v: View) = view.addView(v, lp(size, size))
         add(home)
         if (!portrait) view.addView(a.divider())
         add(btn(Ic.MINUS, "Volume down") { Vol.adjust(a, -1); a.nudge() })
-        if (!portrait) view.addView(vol, lp(S.i(64), S.i(4)))
+        if (!portrait && Skin.id != Skin.TESLA) view.addView(vol, lp(S.i(64), S.i(4)))
         add(btn(Ic.PLUS, "Volume up") { Vol.adjust(a, 1); a.nudge() })
         if (!portrait) view.addView(a.divider())
         add(apps)
@@ -97,7 +98,8 @@ class Dock(private val a: MainActivity, portrait: Boolean) {
             val st = a.hbox(14f)
             st.pad(6f, 0f)
             st.addView(gpsDot, lp(WRAP, WRAP)); st.addView(obdDot, lp(WRAP, WRAP))
-            st.addView(wifi, lp(S.i(36), S.i(36))); st.addView(bt, lp(S.i(36), S.i(36)))
+            val rs = if (Skin.id == Skin.TESLA) 48 else 36
+            st.addView(wifi, lp(S.i(rs), S.i(rs))); st.addView(bt, lp(S.i(rs), S.i(rs)))
             if (Skin.id == Skin.CLASSIC) st.addView(extra, lp(WRAP, WRAP))
             view.addView(st, lp(WRAP, WRAP))
         }

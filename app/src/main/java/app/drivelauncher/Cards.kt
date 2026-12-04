@@ -468,12 +468,24 @@ class PageCfg(var layout: String, val cards: MutableList<String>) {
 }
 
 object HomePages {
+    /** The cards offered in the edit menu. */
     val CARD_TYPES = linkedMapOf(
-        "hero" to "Drive hero (speed, clock, car)", "speed" to "Speed", "rpm" to "RPM dial", "trip" to "Trip computer",
-        "nav" to "Next turn", "road" to "Road & next turn", "gauges" to "Engine gauges", "stats" to "Readouts (4 numbers)",
-        "places" to "Quick destinations", "phone" to "Phone", "messages" to "Messages", "map" to "Map", "media" to "Music", "clock" to "Clock", "compass" to "Compass",
-        "radio" to "Radio", "car" to "Car care", "logo" to "Your logo", "strip" to "Radio + music strip",
+        "hero" to "Drive hero", "speed" to "Speed", "map" to "Map", "road" to "Next turn",
+        "media" to "Music", "radio" to "Radio", "strip" to "Radio + music", "phone" to "Phone",
     )
+    /** Cards that are no longer offered but still build, for old saved pages. */
+    private val OLD_LABELS = mapOf("rpm" to "RPM dial", "trip" to "Trip computer", "nav" to "Next turn", "gauges" to "Engine gauges",
+        "stats" to "Readouts", "places" to "Quick destinations", "messages" to "Messages", "clock" to "Clock", "compass" to "Compass",
+        "car" to "Car care", "logo" to "Your logo")
+    /** A removed card type becomes the closest kept one. */
+    fun norm(t: String): String = when (t) {
+        "rpm", "trip", "gauges", "stats", "clock", "compass" -> "speed"
+        "nav" -> "road"
+        "places" -> "map"
+        "messages" -> "phone"
+        "car", "logo" -> "hero"
+        else -> t
+    }
     val LAYOUTS = linkedMapOf(
         "aurora" to "Hero — 1 big + 2 cards", "cockpit" to "Cockpit — 2 dials + 3 cards",
         "classic" to "Classic — 6 cards", "map" to "Big map — 3 cards", "grid" to "Grid — 4 cards",
@@ -483,7 +495,8 @@ object HomePages {
 
     fun slots(layout: String) = when (layout) { "classic" -> 6; "map" -> 3; "grid" -> 4; "duo" -> 2; "cockpit" -> 5; "tesla" -> 3; else -> 3 }
 
-    fun defaults(layout: String): List<String> = when (layout) {
+    fun defaults(layout: String): List<String> = rawDefaults(layout).map { norm(it) }
+    private fun rawDefaults(layout: String): List<String> = when (layout) {
         "aurora" -> listOf("hero", "nav", "media")
         "cockpit" -> listOf("rpm", "nav", "media", "stats", "speed")
         "classic" -> listOf("speed", "trip", "road", "gauges", "map", "media")
@@ -516,7 +529,7 @@ object HomePages {
                     val o = a.getJSONObject(i)
                     val layout = o.getString("layout")
                     val c = o.getJSONArray("cards")
-                    val cards = MutableList(c.length()) { c.getString(it) }
+                    val cards = MutableList(c.length()) { norm(c.getString(it)) }
                     val want = slots(layout)
                     val d = defaults(layout)
                     while (cards.size < want) cards.add(d[cards.size])
@@ -547,7 +560,7 @@ object HomePages {
         Prefs.pages = a.toString()
     }
 
-    fun label(type: String): String = if (type.startsWith("widget:")) "Android widget" else CARD_TYPES[type] ?: type
+    fun label(type: String): String = if (type.startsWith("widget:")) "Android widget" else CARD_TYPES[type] ?: OLD_LABELS[type] ?: type
 }
 
 /** A home page built from a layout and its cards. */

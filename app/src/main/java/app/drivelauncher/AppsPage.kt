@@ -74,7 +74,8 @@ class AppsPage(private val a: MainActivity, widthPx: Int) {
     private var all: List<ResolveInfo> = emptyList()
     private var items: List<Any> = emptyList() // ResolveInfo or Pair<String, List<ResolveInfo>> (folder)
     private var showHidden = false
-    private val cellH = S.i(128)
+    private val big = Skin.id == Skin.TESLA
+    private val cellH = S.i(if (big) 176 else 128)
 
     // folder panel
     private val folderBox = FrameLayout(a)
@@ -93,8 +94,8 @@ class AppsPage(private val a: MainActivity, widthPx: Int) {
                 gravity = Gravity.CENTER
                 background = Skin.panel(C.CARD, if (Skin.glass) 22f else 18f)
                 pad(8f, 12f)
-                addView(FolderIcon(a), lp(S.i(56), S.i(56)))
-                addView(a.label(13f, C.TEXT2, F.medium, lines = 2).apply { gravity = Gravity.CENTER }, lp(MATCH, WRAP))
+                addView(FolderIcon(a), lp(S.i(if (big) 96 else 56), S.i(if (big) 96 else 56)))
+                addView(a.label(if (big) 15f else 13f, C.TEXT2, F.medium, lines = 2).apply { gravity = Gravity.CENTER }, lp(MATCH, WRAP))
                 layoutParams = AbsListView.LayoutParams(MATCH, cellH)
             }
             val icon = cell.getChildAt(0) as FolderIcon
@@ -168,7 +169,7 @@ class AppsPage(private val a: MainActivity, widthPx: Int) {
         page.addView(head, lp(MATCH, WRAP).apply { leftMargin = S.i(8) })
         page.addView(count, lp(MATCH, WRAP).apply { leftMargin = S.i(10) })
 
-        val cols = max(3, (widthPx - S.i(32)) / S.i(136))
+        val cols = max(3, (widthPx - S.i(32)) / S.i(if (big) 170 else 136))
         for (g in listOf(grid, folderGrid)) {
             g.numColumns = cols
             g.horizontalSpacing = S.i(12)
