@@ -106,12 +106,64 @@ class TileMapView(ctx: Context) : View(ctx) {
     private val rf = RectF()
     private val cacheDir = File(ctx.cacheDir, "tiles2")
 
-    fun setPosition(la: Double, lo: Double, br: Float) {
-        if (la != lat || lo != lon || br != bearing) {
-            lat = la; lon = lo; bearing = br
+    // ---- smooth movement: the car glides between 1 Hz GPS fixes instead of jumping
+    private var tLat = Double.NaN
+    private var tLon = 0.0
+    private var tBr = 0f
+    private var tSpeed = 0f      // m/s at the last fix
+    private var tAt = 0L
+    private var frameAt = 0L
+    private var looping = false
+    private val frame = object : Runnable {
+        override fun run() {
+            looping = false
+            if (!isAttachedToWindow || !isShown || tLat.isNaN()) return
+            val now = SystemClock.uptimeMillis()
+            val dt = ((now - frameAt) / 1000f).coerceIn(0.001f, 0.1f)
+            frameAt = now
+            val age = ((now - tAt) / 1000f).coerceIn(0f, 1.2f)
+            val m = (tSpeed * age).toDouble()
+            val rad = Math.toRadians(tBr.toDouble())
+            val goalLa = tLat + m * cos(rad) / 111320.0
+            val goalLo = tLon + m * kotlin.math.sin(rad) / (111320.0 * cos(Math.toRadians(tLat)).coerceAtLeast(0.01))
+            val k = 1.0 - kotlin.math.exp(-dt / 0.30)
+            lat += (goalLa - lat) * k
+            lon += (goalLo - lon) * k
+            var d = ((tBr - bearing + 540f) % 360f) - 180f
+            val kb = 1f - kotlin.math.exp(-dt / 0.35f)
+            d = (d * kb).coerceIn(-120f * dt, 120f * dt)
+            bearing = (bearing + d + 360f) % 360f
             invalidate()
+            val settled = abs(goalLa - lat) < 1e-7 && abs(goalLo - lon) < 1e-7 && abs(((tBr - bearing + 540f) % 360f) - 180f) < 0.3f
+            if (!(settled && age >= 1.2f) && !(tSpeed < 0.5f && settled)) kick()
         }
     }
+    private fun kick() {
+        if (looping) return
+        looping = true
+        postDelayed(frame, 33)
+    }
+    private fun abs(x: Double) = if (x < 0) -x else x
+    private fun abs(x: Float) = if (x < 0) -x else x
+
+    fun setPosition(la: Double, lo: Double, br: Float, speedMps: Float = Gps.speedKmh / 3.6f) {
+        val now = SystemClock.uptimeMillis()
+        val jump = if (lat.isNaN() || la.isNaN()) 1e9 else {
+            val dy = (la - lat) * 111320.0
+            val dx = (lo - lon) * 111320.0 * cos(Math.toRadians(la))
+            kotlin.math.sqrt(dx * dx + dy * dy)
+        }
+        val snap = !Motion.on || mode == 2 || lat.isNaN() || jump > 150.0 || now - tAt > 5000L || !isShown
+        tLat = la; tLon = lo; tBr = br; tSpeed = if (speedMps in 0.5f..70f) speedMps else 0f; tAt = now
+        if (snap) {
+            if (la != lat || lo != lon || br != bearing) { lat = la; lon = lo; bearing = br; invalidate() }
+            return
+        }
+        frameAt = now
+        kick()
+    }
+
+    override fun onDetachedFromWindow() { removeCallbacks(frame); looping = false; super.onDetachedFromWindow() }
 
     private fun ux(lon: Double) = (lon + 180.0) / 360.0
     private fun uy(lat: Double): Double {
