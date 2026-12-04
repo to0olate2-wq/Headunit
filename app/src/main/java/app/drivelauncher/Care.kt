@@ -199,7 +199,11 @@ object Backup {
 
 /** Looks for a newer release on GitHub and installs it with one tap (Android asks to confirm). */
 object Updater {
-    private const val API = "https://api.github.com/repos/to0olate2-wq/Headunit/releases/latest"
+    /**
+     * The newest releases, not just GitHub's "latest": builds marked as pre-release were hidden from
+     * "latest", so the unit stayed on an old version (Dec 2026). The highest build number wins.
+     */
+    private const val API = "https://api.github.com/repos/to0olate2-wq/Headunit/releases?per_page=20"
     private const val APK = "DriveLauncher.apk"
 
     /** This build's CI run (versionCode = 1000 + run). */
@@ -263,7 +267,7 @@ object Updater {
                 con.setRequestProperty("User-Agent", "DriveLauncher/${BuildConfig.VERSION_NAME}")
                 val code = con.responseCode
                 if (code != 200) throw IOException("server answered $code")
-                parse(JSONObject(con.inputStream.bufferedReader().use { it.readText() }))
+                parseList(org.json.JSONArray(con.inputStream.bufferedReader().use { it.readText() }))
                 Prefs.sl("updateChecked", System.currentTimeMillis())
                 status = if (available) "Version $latestName is ready" else "Up to date (${BuildConfig.VERSION_NAME})"
                 Diag.log("update check: newest build $latest, this build $current")
@@ -275,7 +279,30 @@ object Updater {
         }.start()
     }
 
-    /** Reads GitHub's "latest release" answer. */
+    /** Reads GitHub's release list: the highest `build-<run>` that carries the APK (drafts skipped). */
+    fun parseList(list: org.json.JSONArray) {
+        var best: JSONObject? = null
+        var bestRun = 0
+        for (i in 0 until list.length()) {
+            val js = list.optJSONObject(i) ?: continue
+            if (js.optBoolean("draft")) continue
+            val run = js.optString("tag_name").removePrefix("build-").toIntOrNull() ?: continue
+            if (run <= bestRun || apkOf(js).isEmpty()) continue
+            best = js; bestRun = run
+        }
+        if (best != null) parse(best) else { apkUrl = ""; latest = 0; latestName = ""; notes = "" }
+    }
+
+    private fun apkOf(js: JSONObject): String {
+        val assets = js.optJSONArray("assets") ?: return ""
+        for (i in 0 until assets.length()) {
+            val o = assets.optJSONObject(i) ?: continue
+            if (o.optString("name") == APK) return o.optString("browser_download_url")
+        }
+        return ""
+    }
+
+    /** Reads one release. */
     fun parse(js: JSONObject) {
         val run = js.optString("tag_name").removePrefix("build-").toIntOrNull() ?: 0
         var url = ""

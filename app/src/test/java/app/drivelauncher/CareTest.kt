@@ -90,6 +90,21 @@ class CareTest {
         assertFalse(Updater.available)
     }
 
+    @Test fun updateListPicksTheNewestBuildEvenAPreRelease() {
+        val apk = """"assets":[{"name":"DriveLauncher.apk","browser_download_url":"https://x/a.apk"}]"""
+        Updater.parseList(org.json.JSONArray("""[
+            {"tag_name":"search-index","prerelease":true,"assets":[{"name":"poi.db","browser_download_url":"https://x/p"}]},
+            {"tag_name":"build-99990","name":"Drive Launcher 0.6.99990","prerelease":false,$apk},
+            {"tag_name":"build-99998","name":"Drive Launcher 0.6.99998","prerelease":true,$apk},
+            {"tag_name":"build-99999","name":"Drive Launcher 0.6.99999","draft":true,$apk},
+            {"tag_name":"build-99997","name":"Drive Launcher 0.6.99997","assets":[]}]"""))
+        assertTrue(Updater.available)
+        assertEquals(99998, Updater.latest)
+        assertEquals("0.6.99998", Updater.latestName)
+        Updater.parseList(org.json.JSONArray("[]"))
+        assertFalse(Updater.available)
+    }
+
     @Test fun crashReportAndLoopGuard() {
         val r = Crash.report("main", IllegalStateException("boom"), 0L)
         assertTrue(r.startsWith("=== Crash "))
