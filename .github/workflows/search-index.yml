@@ -1,0 +1,64 @@
+name: Search index
+
+# Builds the offline search index (poi.db: GCC places and streets, English and Arabic names) from
+# OpenStreetMap and puts it on the fixed release "search-index", next to the APK releases.
+# That release is a pre-release and never "latest", so the APK's "latest" link and the in-app
+# updater are not affected. Download link (never changes):
+#   https://github.com/to0olate2-wq/Headunit/releases/download/search-index/poi.db
+on:
+  push:
+    branches: [main, tesla-ui]
+    paths: [tools/build-poi-index.py, .github/workflows/search-index.yml]
+  schedule:
+    - cron: "17 2 1 * *" # monthly refresh (runs only from the default branch)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: search-index
+  cancel-in-progress: true
+
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build poi.db
+        run: |
+          pip install osmium
+          curl -fL --retry 3 -o gcc.osm.pbf https://download.geofabrik.de/asia/gcc-states-latest.osm.pbf
+          python3 tools/build-poi-index.py gcc.osm.pbf poi.db
+          ls -lh poi.db
+
+      - name: Check the index
+        run: |
+          python3 - <<'EOF'
+          import sqlite3
+          d = sqlite3.connect("poi.db")
+          meta = dict(d.execute("SELECT key, value FROM meta"))
+          print(meta)
+          assert meta["format"] == "2"
+          assert int(meta["rows"]) > 50000, "too few places"
+          for q in ("enoc*", "دبي*"):
+              n = d.execute("SELECT count(*) FROM poi_fts WHERE poi_fts MATCH ?", (q,)).fetchone()[0]
+              print(q, n)
+              assert n > 0, f"nothing for {q}"
+          EOF
+
+      - name: Publish on the search-index release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view search-index >/dev/null 2>&1; then
+            gh release create search-index --title "Offline search index" --prerelease --latest=false \
+              --target "${{ github.sha }}" \
+              --notes "Offline search file for Drive Launcher (places and streets in the GCC, English and Arabic names). Download poi.db on the head unit, then Maps → Offline maps → Import search index…"
+          fi
+          gh release upload search-index poi.db --clobber

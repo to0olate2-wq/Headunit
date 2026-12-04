@@ -7,6 +7,8 @@ in plain words, answer first. Owner's unit: TS10S (UIS7862S, 1280×720, reports 
 
 ## Rules
 - Releases carry only the APK (`DriveLauncher.apk`, constant name so the "latest" link never changes).
+  Exception: the fixed pre-release `search-index` (never "latest") carries `poi.db`, built by
+  `.github/workflows/search-index.yml` (GCC from Geofabrik, `tools/build-poi-index.py`, format 2 = Arabic `alt`).
 - Screen pictures and logs in `ci-results` are for your own checking; don't send them to the owner.
 - Say plainly what has not been tried on the real head unit (nothing is device-tested here).
 

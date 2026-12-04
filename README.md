@@ -16,6 +16,9 @@ Settings → Look → **Theme**. Each theme keeps its own accent colour and home
 **Download the latest version:** [DriveLauncher.apk](https://github.com/to0olate2-wq/Headunit/releases/latest/download/DriveLauncher.apk)
 — open this link in the head unit's browser. New versions install over the old one and keep your settings.
 
+**Offline search file (places and streets, English and Arabic):** [poi.db](https://github.com/to0olate2-wq/Headunit/releases/download/search-index/poi.db)
+— download it on the head unit, then Maps → Offline maps → Import index… and pick the file. Refreshed monthly.
+
 ## What adapts automatically
 
 - **Screen size:** every size is scaled from the real window, so it fits 1024×600, 1280×720, wide and portrait units.
