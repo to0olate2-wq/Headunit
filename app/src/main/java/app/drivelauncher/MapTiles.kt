@@ -288,10 +288,11 @@ class TileMapView(ctx: Context) : View(ctx) {
             }
         }
         if (tilted && z > 3) {
-            // far road: one zoom level coarser (a quarter of the tiles) under everything; near road sharp on top
+            // one zoom level coarser (a quarter of the tiles) under everything: the far road, and a quick first
+            // picture of the near road until its sharp tiles are drawn on top
             val cs = ts * 2f
             drawTiles(z - 1, cs, floor((tx0 * ts) / cs).toInt(), floor(((tx1 + 1) * ts) / cs).toInt(),
-                floor((ty0 * ts) / cs).toInt(), floor(((ty1 + 1) * ts) / cs).toInt(), 0f, 0.75f)
+                floor((ty0 * ts) / cs).toInt(), floor(((ty1 + 1) * ts) / cs).toInt(), 0f)
             drawTiles(z, ts, tx0, tx1, ty0, ty1, 0.55f)
         } else drawTiles(z, ts, tx0, tx1, ty0, ty1, 0f)
         if (drawn == 0 && !offline) text(c, "Loading map… (needs internet the first time)", w / 2, h * 0.3f)
@@ -503,6 +504,8 @@ class TileMapView(ctx: Context) : View(ctx) {
             override fun sizeOf(key: String, value: Bitmap) = value.byteCount
         }
         private val pending: MutableSet<String> = Collections.synchronizedSet(HashSet())
+        /** Tiles still being fetched or drawn (tests wait for 0). */
+        fun pendingTiles() = pending.size
         private val failed = ConcurrentHashMap<String, Long>()
         private val pool = Executors.newFixedThreadPool(3)
 

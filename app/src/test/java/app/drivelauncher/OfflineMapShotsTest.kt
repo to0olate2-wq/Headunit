@@ -37,11 +37,15 @@ class OfflineMapShotsTest {
 
     /** Show the page, then give the offline tiles time to be drawn (they render in the background). */
     private fun settle(act: MainActivity) {
-        repeat(8) {
+        val until = SystemClock.elapsedRealtime() + 150_000
+        var quiet = 0
+        while (SystemClock.elapsedRealtime() < until && quiet < 3) {
             Gps.lastFix = SystemClock.elapsedRealtime()
             act.show(MainActivity.Page.NAV); idle()
-            Thread.sleep(2500)
+            Thread.sleep(1500)
+            quiet = if (TileMapView.pendingTiles() == 0) quiet + 1 else 0
         }
+        println("offline shots: pending tiles ${TileMapView.pendingTiles()}")
     }
 
     /** Sheikh Zayed Road near Downtown, as drawn in the map file (so the route lies on the real road). */
