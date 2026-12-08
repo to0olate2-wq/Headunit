@@ -47,6 +47,12 @@ class NavPage(private val a: MainActivity, private val portrait: Boolean) {
     private val turnText: TextView = a.label(18f, onTurn, F.semibold, lines = 2)
     private val status: TextView = a.label(14f, C.TEXT, F.medium, lines = 2)
     private val etaBox = a.hbox(10f)
+    /** Your speed (and the road's limit when known), bottom left while guiding, like Google Maps. */
+    private val speedRow = a.hbox(10f)
+    private val speedNum: TextView = a.label(30f, C.TEXT, F.bold).tnum()
+    private val speedSign = SpeedSignView(a)
+    private var shownSpeed = -1
+    private var shownOver = false
     private val eta: TextView = a.label(18f, C.TEXT, F.semibold).tnum()
     private val side = a.vbox(10f)
     private val muteBtn = IconBtn(a, Ic.SPEAKER, 22f)
@@ -152,6 +158,18 @@ class NavPage(private val a: MainActivity, private val portrait: Boolean) {
         etaBox.pad(16f, 0f)
         etaBox.addView(eta, lp(WRAP, WRAP))
         view.addView(etaBox, flp(WRAP, S.i(56), Gravity.START or Gravity.BOTTOM).apply { setMargins(S.i(14), 0, 0, S.i(14)) })
+        // speed: a rounded box with the number and km/h, the limit sign beside it
+        val speedBox = android.widget.LinearLayout(a).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            background = roundBg(C.FLOAT, 18f, C.BORDER)
+            addView(speedNum.apply { gravity = Gravity.CENTER; includeFontPadding = false }, lp(WRAP, WRAP))
+            addView(a.label(12f, C.TEXT2, F.semibold).apply { text = "km/h"; gravity = Gravity.CENTER }, lp(WRAP, WRAP))
+        }
+        speedRow.gravity = Gravity.CENTER_VERTICAL
+        speedRow.addView(speedBox, lp(S.i(78), S.i(78)))
+        speedRow.addView(speedSign, lp(S.i(70), S.i(70)))
+        view.addView(speedRow, flp(WRAP, WRAP, Gravity.START or Gravity.BOTTOM).apply { setMargins(S.i(14), 0, 0, S.i(14 + 56 + 10)) })
         fun sideBtn(b: IconBtn, desc: String, click: () -> Unit) {
             b.contentDescription = desc; b.circle = true; b.bgColor = C.FLOAT; b.fg = C.TEXT
             b.setOnClickListener { click(); update() }
@@ -340,6 +358,17 @@ class NavPage(private val a: MainActivity, private val portrait: Boolean) {
         turnBox.showIf(driving)
         if (!driving) thenBox.showIf(false)
         etaBox.showIf(driving)
+        speedRow.showIf(driving)
+        if (driving) {
+            val kmh = (if (Gps.fresh) Gps.speedKmh else Obd.v("speed") ?: 0f).roundToIntSafe()
+            val over = SpeedAlert.overRoad
+            if (kmh != shownSpeed || over != shownOver) {
+                shownSpeed = kmh; shownOver = over
+                speedNum.text = kmh.toString()
+                speedNum.setTextColor(if (over) 0xFFD93025.toInt() else C.TEXT)
+            }
+            speedSign.update()
+        }
         side.showIf(driving)
         if (!Prefs.navCar) { map.marker = null; markerKey = "" }
         run {
@@ -409,6 +438,8 @@ class NavPage(private val a: MainActivity, private val portrait: Boolean) {
         }
         map.invalidate()
     }
+
+    private fun Float.roundToIntSafe() = if (isNaN() || this < 0f) 0 else Math.round(this)
 
     private var zSpeed = Float.NaN
 
