@@ -548,19 +548,24 @@ object OfflineRoute {
             val k = 111_000.0 * max(0.2, cos(Math.toRadians(fLa)))
             addArea(g, 14, s, min(fLo, tLo) - m / k, n, max(fLo, tLo) + m / k, 700)
         } else {
-            // local streets near both ends, main roads in between
-            for (b in listOf(box(fLa, fLo, 3000.0), box(tLa, tLo, 3000.0))) addArea(g, 14, b[0], b[1], b[2], b[3], 120)
+            // long trip: a first route on the overview map's main roads (simplified lines), then the
+            // same trip again on the detailed roads along it
             val m = d * 0.2 + 10_000
             val k = 111_000.0 * max(0.2, cos(Math.toRadians(fLa)))
             addArea(g, 10, min(fLa, tLa) - m / 111_000, min(fLo, tLo) - m / k, max(fLa, tLa) + m / 111_000, max(fLo, tLo) + m / k, 400)
+            g.joinLoosely(150.0)
+            val a = g.nearest(fLa, fLo, 6000.0); val b = g.nearest(tLa, tLo, 6000.0)
+            if (a < 0 || b < 0) throw java.io.IOException("no main road near the start or the destination")
+            val p = g.path(a, b) ?: throw java.io.IOException("no road connection found in the offline map")
+            val coarse = build(g, p, fLa, fLo, tLa, tLo)
+            return try { refine(coarse, fLa, fLo, tLa, tLo) } catch (e: Exception) { Diag.log("offline route detail: ${e.message}"); null }
+                ?: throw java.io.IOException("no detailed road connection found in the offline map")
         }
-        if (d < 25_000) g.joinLooseEnds(40.0) else g.joinLoosely(40.0)
+        g.joinLooseEnds(40.0)
         val a = g.nearest(fLa, fLo, 600.0); val b = g.nearest(tLa, tLo, 600.0)
         if (a < 0 || b < 0) throw java.io.IOException("no road near the start or the destination")
         val p = g.path(a, b) ?: throw java.io.IOException("no road connection found in the offline map")
-        val r = build(g, p, fLa, fLo, tLa, tLo)
-        if (d < 25_000) return r
-        return try { refine(r, fLa, fLo, tLa, tLo) } catch (e: Exception) { Diag.log("offline route detail: ${e.message}"); null } ?: r
+        return build(g, p, fLa, fLo, tLa, tLo)
     }
 
     /** Points, distance, time and turn instructions from a path. */
