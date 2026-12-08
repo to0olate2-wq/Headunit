@@ -1,7 +1,7 @@
 name: Map style preview
 
 # Draws Dubai with the app's offline map style (day and night) so the look can be checked
-# without the head unit. Pictures: the "map-style" artifact of the run.
+# without the head unit. Pictures go to the map-style-results branch (for checking, not for users).
 on:
   push:
     branches: [main, tesla-ui]
@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: map-style
@@ -61,7 +61,17 @@ jobs:
           done
           ls -la out
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: map-style
-          path: out/*.png
+      - name: Save pictures to the map-style-results branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          remote="https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}"
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cd out
+          echo "run=${{ github.run_number }} commit=${{ github.sha }}" > status.txt
+          git init -q -b map-style-results
+          git add -A
+          git commit -q -m "Map style pictures for run ${{ github.run_number }}"
+          git push -q -f "$remote" map-style-results
