@@ -64,6 +64,13 @@ object PoiSearch {
         }
     }
 
+    /** Tests: forget the open file (a new one is made for each test). */
+    @Synchronized
+    fun resetForTest() {
+        try { db?.close() } catch (_: Exception) {}
+        db = null; broken = false; tables.clear()
+    }
+
     /** The search index when it also holds speed limits (built Dec 2026 or later), else null. */
     fun limitsDb(ctx: Context): SQLiteDatabase? = withTable(ctx, "lim_cell")
 

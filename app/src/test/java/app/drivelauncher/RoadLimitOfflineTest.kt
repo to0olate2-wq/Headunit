@@ -21,6 +21,7 @@ class RoadLimitOfflineTest {
         val app = RuntimeEnvironment.getApplication()
         Prefs.init(app)
         Prefs.roadLimits = true
+        PoiSearch.resetForTest(); RoadLimit.resetForTest()
         val f = PoiSearch.file(app)
         f.delete()
         SQLiteDatabase.openOrCreateDatabase(f, null).use { d ->
@@ -44,6 +45,7 @@ class RoadLimitOfflineTest {
         }
         assertEquals(100, RoadLimit.kmh)
         assertEquals("Test Road", RoadLimit.road)
+        PoiSearch.resetForTest(); RoadLimit.resetForTest()
         f.delete()
     }
 }

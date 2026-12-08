@@ -53,6 +53,12 @@ object RoadLimit {
     private val ENDPOINTS = listOf("https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter")
     private const val TYPES = "motorway|trunk|primary|secondary|tertiary|unclassified|residential|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link|living_street|road"
 
+    /** For tests: start from nothing (no roads loaded, no limit). */
+    fun resetForTest() {
+        ways = emptyList(); box = null; fetching = false; failedAt = 0L; failCount = 0
+        candidate = null; candidateCount = 0; kmh = null; road = ""
+    }
+
     /** For tests: pretend the current road has this limit. */
     fun setForTest(limitKmh: Int?, name: String = "") { kmh = limitKmh; road = name; postedMph = false; status = "test" }
 

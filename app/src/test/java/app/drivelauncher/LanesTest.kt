@@ -45,6 +45,7 @@ class LanesTest {
     @Test fun lanesFromTheOfflineFile() {
         val app = RuntimeEnvironment.getApplication()
         Prefs.init(app)
+        PoiSearch.resetForTest()
         val f = PoiSearch.file(app)
         f.delete()
         // a one-way road going north with 3 lanes, then a right turn at its end
@@ -71,6 +72,7 @@ class LanesTest {
         assertNotNull(lanes)
         assertEquals(listOf(false, false, true), takes(lanes))
         Guide.stop()
+        PoiSearch.resetForTest()
         f.delete()
     }
 }
