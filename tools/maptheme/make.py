@@ -87,8 +87,8 @@ def theme(c: dict) -> str:
 
     # paths
     w('<rule e="way" k="area" v="~|no|false">')
-    w(f'<rule e="way" k="highway" v="footway|path|pedestrian|steps|cycleway|track|bridleway" zoom-min="16">'
-      f'<line stroke="{c["path"]}" stroke-dasharray="6,4" stroke-linecap="butt" stroke-width="0.35"/></rule>')
+    w(f'<rule e="way" k="highway" v="footway|path|pedestrian|steps|cycleway|track|bridleway" zoom-min="17">'
+      f'<line stroke="{c["path"]}" stroke-dasharray="4,4" stroke-linecap="butt" stroke-width="0.2"/></rule>')
 
     # railways
     w(f'<rule e="way" k="railway" v="rail|light_rail|subway|monorail" zoom-min="11"><rule e="way" k="tunnel" v="~|no|false">'

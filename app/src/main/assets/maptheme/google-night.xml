@@ -20,7 +20,7 @@
 <rule e="way" k="aeroway" v="taxiway" zoom-min="13"><line stroke="#38414E" stroke-linecap="butt" stroke-width="1.0"/></rule>
 <rule e="way" k="building" v="*" zoom-min="15"><area fill="#2C3747" stroke="#323E4F" stroke-width="0.25"/></rule>
 <rule e="way" k="area" v="~|no|false">
-<rule e="way" k="highway" v="footway|path|pedestrian|steps|cycleway|track|bridleway" zoom-min="16"><line stroke="#4A5464" stroke-dasharray="6,4" stroke-linecap="butt" stroke-width="0.35"/></rule>
+<rule e="way" k="highway" v="footway|path|pedestrian|steps|cycleway|track|bridleway" zoom-min="17"><line stroke="#4A5464" stroke-dasharray="4,4" stroke-linecap="butt" stroke-width="0.2"/></rule>
 <rule e="way" k="railway" v="rail|light_rail|subway|monorail" zoom-min="11"><rule e="way" k="tunnel" v="~|no|false"><line stroke="#3A4554" stroke-width="0.6"/></rule></rule>
 <rule e="way" k="tunnel" v="yes|true|1|building_passage">
 <rule e="way" k="highway" v="service|living_street" zoom-min="15"><line stroke="#2E3746" stroke-width="0.65"/></rule>
