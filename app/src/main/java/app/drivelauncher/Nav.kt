@@ -413,7 +413,7 @@ object Guide {
         app = ctx.applicationContext
         dest = d; route = r; active = true
         seg = 0; done = 0.0; next = 0; offCount = 0; said.clear(); arrivedAt = 0L
-        status = if (r.source == "offline") "Rough route from the offline map" else ""
+        status = if (r.source == "offline") "Offline route · no live traffic" else ""
         Prefs.recents = Recents.add(Prefs.recents, d, System.currentTimeMillis())
         Diag.log("nav: start to ${d.name}, ${fmt("%.1f", r.meters / 1000)} km (${r.source})")
         update(Gps.lat, Gps.lon, Gps.speedKmh)
@@ -545,7 +545,7 @@ object Guide {
                 if (r == null) { status = "No new route (no internet). Head back to the blue line."; version++; return@post }
                 route = r; seg = 0; next = 0; offCount = 0
                 said.clear(); said.add("0:far"); said.add("0:near")
-                status = if (r.source == "offline") "Rough route from the offline map" else ""
+                status = if (r.source == "offline") "Offline route · no live traffic" else ""
                 say("New route.")
                 update(Gps.lat, Gps.lon, Gps.speedKmh)
                 version++
@@ -586,7 +586,7 @@ object Guide {
         app = ctx.applicationContext
         if (r == null || d == null) { stop(); return }
         dest = d; route = r; active = true; seg = 0; next = 0; said.clear(); arrivedAt = 0L
-        status = if (r.source == "offline") "Rough route from the offline map" else ""
+        status = if (r.source == "offline") "Offline route · no live traffic" else ""
         said.addAll(listOf("0:far", "0:near"))
         var i = 0
         while (i < r.points.size - 2 && r.cum[i + 1] < doneMeters) i++
