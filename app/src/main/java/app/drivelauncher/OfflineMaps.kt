@@ -296,6 +296,39 @@ object OfflineRoute {
         val edges = ArrayList<ArrayList<Edge>>()
         /** Road name at each point (first road that reached it), to join cut roads to the same road. */
         private val nameAt = ArrayList<String>()
+        /** Road pieces (point pairs) by ~55 m cell, to find the road line next to a loose end. */
+        private val segGrid = HashMap<Long, ArrayList<IntArray>>()
+
+        private fun addSeg(a: Int, b: Int) {
+            val d = Geo.dist(lat[a], lon[a], lat[b], lon[b])
+            val steps = max(1, (d / 25.0).toInt())
+            val seg = intArrayOf(a, b)
+            var last = Long.MIN_VALUE
+            for (k in 0..steps) {
+                val t = k.toDouble() / steps
+                val c = cell(lat[a] + (lat[b] - lat[a]) * t, lon[a] + (lon[b] - lon[a]) * t)
+                if (c == last) continue
+                last = c
+                val list = segGrid.getOrPut(c) { ArrayList() }
+                if (list.lastOrNull() !== seg) list.add(seg)
+            }
+        }
+
+        /** Put a new point on the road between a and b (fraction t from a), keeping its directions. */
+        private fun split(a: Int, b: Int, t: Double): Int {
+            if (t * Geo.dist(lat[a], lon[a], lat[b], lon[b]) < 2.0) return a
+            if ((1 - t) * Geo.dist(lat[a], lon[a], lat[b], lon[b]) < 2.0) return b
+            val s = node(lat[a] + (lat[b] - lat[a]) * t, lon[a] + (lon[b] - lon[a]) * t)
+            for ((x, y) in listOf(a to b, b to a)) {
+                val e = edges[x].firstOrNull { it.to == y } ?: continue
+                edges[x].remove(e)
+                val spd = if (e.cost > 0) e.len / e.cost else 8.0
+                link(x, s, spd, e.name, true); link(s, y, spd, e.name, true)
+            }
+            if (nameAt[s].isEmpty()) nameAt[s] = nameAt[a]
+            addSeg(a, s); addSeg(s, b)
+            return s
+        }
         private val index = HashMap<Long, Int>()
         private val grid = HashMap<Long, ArrayList<Int>>()
 
@@ -349,34 +382,53 @@ object OfflineRoute {
             for (i in 0 until n) for (e in edges[i]) { nb[i].add(e.to); nb[e.to].add(i); hasIn[e.to] = true }
             for (i in 0 until n) {
                 if (nb[i].size != 1) continue
-                val hasOut = hasOutAt[i]
-                val sink = hasIn[i] && !hasOut      // a one-way road ends here: carry on from here
-                val source = hasOut && !hasIn[i]    // a one-way road starts here: arrive here
-                var best = -1; var bestScore = Double.MAX_VALUE
+                val sink = hasIn[i] && !hasOutAt[i]      // a one-way road ends here: carry on from here
+                val source = hasOutAt[i] && !hasIn[i]    // a one-way road starts here: arrive here
+                // the closest point on another road line (a cut road lies right on its other half)
+                var bestA = -1; var bestB = -1; var bestT = 0.0; var bestScore = Double.MAX_VALUE
                 val c0 = floor(lat[i] / 0.0005).toLong(); val c1 = floor(lon[i] / 0.0005).toLong()
                 val r = max(1, (maxM / 50).toInt() + 1)
                 for (dy in -r..r) for (dx in -r..r) {
-                    val list = grid[((c0 + dy) shl 32) xor ((c1 + dx) and 0xffffffffL)] ?: continue
-                    for (j in list) {
-                        if (j == i || j in nb[i]) continue
-                        if (sink && !hasOutAt[j]) continue          // must be able to drive on from j
-                        if (source && !hasIn[j]) continue          // must be able to arrive at j
-                        val d = Geo.dist(lat[i], lon[i], lat[j], lon[j])
+                    val list = segGrid[((c0 + dy) shl 32) xor ((c1 + dx) and 0xffffffffL)] ?: continue
+                    for (sg in list) {
+                        val a = sg[0]; val b = sg[1]
+                        if (a == i || b == i || a in nb[i] || b in nb[i]) continue
+                        val ab = edges[a].firstOrNull { it.to == b }
+                        val ba = edges[b].firstOrNull { it.to == a }
+                        if (ab == null && ba == null) continue     // split since
+                        val st = Geo.toSegment(lat[i], lon[i], lat[a], lon[a], lat[b], lon[b])
+                        val d = st[0]
                         if (d > maxM) continue
-                        val same = nameAt[i].isNotEmpty() && nameAt[i] == nameAt[j]
-                        val loose = nb[j].size == 1
-                        // the same road (a cut) up to maxM; a different road only when very close
-                        if (!same && d > maxM * 0.4) continue
-                        val score = d + (if (same) 0.0 else 20.0) + (if (loose) 0.0 else 5.0)
-                        if (score < bestScore) { bestScore = score; best = j }
+                        val nm = ab?.name ?: ba?.name ?: ""
+                        val same = nameAt[i].isNotEmpty() && nameAt[i] == nm
+                        // the same road (a cut) up to maxM; a different road only when it's right there
+                        if (!same && d > 8.0) continue
+                        val score = d + (if (same) 0.0 else 10.0)
+                        if (score < bestScore) { bestScore = score; bestA = a; bestB = b; bestT = st[1] }
                     }
                 }
-                if (best < 0) continue
+                if (bestA < 0) continue
+                val s = split(bestA, bestB, bestT)
+                if (s == i) continue
                 when {
-                    sink -> link(i, best, 8.0, nameAt[i], true)
-                    source -> link(best, i, 8.0, nameAt[i], true)
-                    else -> link(i, best, 8.0, "", false)
+                    sink -> link(i, s, 8.0, nameAt[i], true)      // only on in the road's direction
+                    source -> link(s, i, 8.0, nameAt[i], true)
+                    else -> link(i, s, 8.0, "", false)
                 }
+            }
+        }
+
+        /**
+         * The old, loose way (any end or one-way point to any road point within maxM). Only for the rough
+         * first route of long trips, whose overview roads don't line up with the detailed ones; the route
+         * actually driven is worked out again on detailed roads with [joinLooseEnds].
+         */
+        fun joinLoosely(maxM: Double) {
+            val deg = IntArray(lat.size)
+            for (i in edges.indices) for (e in edges[i]) { deg[i]++; deg[e.to]++ }
+            for (i in 0 until lat.size) if (deg[i] in 1..2) {
+                val j = nearest(lat[i], lon[i], maxM, i)
+                if (j >= 0 && edges[i].none { it.to == j }) link(i, j, 8.0, "", false)
             }
         }
 
@@ -384,7 +436,7 @@ object OfflineRoute {
             var prev = -1
             for (p in pts) {
                 val n = node(p.latitude, p.longitude)
-                if (prev >= 0) link(prev, n, spd, name, oneway)
+                if (prev >= 0 && prev != n) { link(prev, n, spd, name, oneway); addSeg(prev, n) }
                 prev = n
             }
         }
@@ -502,7 +554,7 @@ object OfflineRoute {
             val k = 111_000.0 * max(0.2, cos(Math.toRadians(fLa)))
             addArea(g, 10, min(fLa, tLa) - m / 111_000, min(fLo, tLo) - m / k, max(fLa, tLa) + m / 111_000, max(fLo, tLo) + m / k, 400)
         }
-        g.joinLooseEnds(40.0)
+        if (d < 25_000) g.joinLooseEnds(40.0) else g.joinLoosely(40.0)
         val a = g.nearest(fLa, fLo, 600.0); val b = g.nearest(tLa, tLo, 600.0)
         if (a < 0 || b < 0) throw java.io.IOException("no road near the start or the destination")
         val p = g.path(a, b) ?: throw java.io.IOException("no road connection found in the offline map")
