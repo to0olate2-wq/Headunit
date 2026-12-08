@@ -68,6 +68,9 @@ class TileMapView(ctx: Context) : View(ctx) {
     var pannable = false
     /** Called when the owner drags the map. */
     var onPanned: (() -> Unit)? = null
+    /** For checking: tiles drawn in the last frame and how the view was set up. */
+    var lastDrawn = 0
+    var lastInfo = ""
     private var lastCLat = Double.NaN
     private var lastCLon = Double.NaN
     private var lastWorld = 0.0
@@ -295,6 +298,7 @@ class TileMapView(ctx: Context) : View(ctx) {
                 floor((ty0 * ts) / cs).toInt(), floor(((ty1 + 1) * ts) / cs).toInt(), 0f)
             drawTiles(z, ts, tx0, tx1, ty0, ty1, 0.55f)
         } else drawTiles(z, ts, tx0, tx1, ty0, ty1, 0f)
+        lastDrawn = drawn; lastInfo = "z=$z mode=$mode rotate=$rotate tilt=$tiltDeg offline=$offline tiles=$tx0..$tx1,$ty0..$ty1 ts=$ts"
         if (drawn == 0 && !offline) text(c, "Loading map… (needs internet the first time)", w / 2, h * 0.3f)
         fun sx(lo: Double) = (ux(lo) * world - x0).toFloat()
         fun sy(la: Double) = (uy(la) * world - y0).toFloat()

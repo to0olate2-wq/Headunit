@@ -45,7 +45,14 @@ class OfflineMapShotsTest {
             Thread.sleep(1500)
             quiet = if (TileMapView.pendingTiles() == 0) quiet + 1 else 0
         }
-        println("offline shots: pending tiles ${TileMapView.pendingTiles()}")
+        val m = findMap(act.window.decorView)
+        println("offline shots: pending tiles ${TileMapView.pendingTiles()} drawn=${m?.lastDrawn} ${m?.lastInfo} shown=${m?.isShown} size=${m?.width}x${m?.height}")
+    }
+
+    private fun findMap(v: android.view.View): TileMapView? {
+        if (v is TileMapView && v.isShown) return v
+        if (v is android.view.ViewGroup) for (i in 0 until v.childCount) findMap(v.getChildAt(i))?.let { return it }
+        return null
     }
 
     /** Sheikh Zayed Road near Downtown, as drawn in the map file (so the route lies on the real road). */
