@@ -65,14 +65,43 @@ object PoiSearch {
     }
 
     /** The search index when it also holds speed limits (built Dec 2026 or later), else null. */
-    fun limitsDb(ctx: Context): SQLiteDatabase? {
+    fun limitsDb(ctx: Context): SQLiteDatabase? = withTable(ctx, "lim_cell")
+
+    /** The search index when it also holds turn lanes (built Dec 2026 or later), else null. */
+    fun lanesDb(ctx: Context): SQLiteDatabase? = withTable(ctx, "lane_cell")
+
+    private fun withTable(ctx: Context, table: String): SQLiteDatabase? {
         val d = open(ctx) ?: return null
-        if (hasLimits == null) hasLimits = try {
-            d.rawQuery("SELECT 1 FROM sqlite_master WHERE type='table' AND name='lim_cell'", null).use { it.moveToFirst() }
-        } catch (_: Exception) { false }
-        return if (hasLimits == true) d else null
+        val has = tables.getOrPut(table) {
+            try {
+                d.rawQuery("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", arrayOf(table)).use { it.moveToFirst() }
+            } catch (_: Exception) { false }
+        }
+        return if (has) d else null
     }
-    @Volatile private var hasLimits: Boolean? = null
+    private val tables = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+
+    /** Ids of the ways of [table] (lim, lane) in the ~1 km cells covering a box (south, west, north, east). */
+    fun cellIds(d: SQLiteDatabase, table: String, b: DoubleArray): Set<Long> {
+        fun cell(la: Double, lo: Double) = (kotlin.math.floor(la * 100).toLong() + 9000) * 100000 + (kotlin.math.floor(lo * 100).toLong() + 18000)
+        val ids = HashSet<Long>()
+        for (r in kotlin.math.floor(b[0] * 100).toLong()..kotlin.math.floor(b[2] * 100).toLong()) {
+            val lo0 = cell(r / 100.0 + 0.0001, b[1]); val lo1 = cell(r / 100.0 + 0.0001, b[3])
+            d.rawQuery("SELECT id FROM ${table}_cell WHERE c BETWEEN ? AND ?", arrayOf(lo0.toString(), lo1.toString())).use {
+                while (it.moveToNext()) ids.add(it.getLong(0))
+            }
+        }
+        return ids
+    }
+
+    /** Points of a way stored as little-endian int32 pairs (degrees x 1e6): latitudes, longitudes. */
+    fun points(blob: ByteArray): Pair<DoubleArray, DoubleArray> {
+        val bb = java.nio.ByteBuffer.wrap(blob).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        val n = blob.size / 8
+        val la = DoubleArray(n); val lo = DoubleArray(n)
+        for (k in 0 until n) { la[k] = bb.int / 1e6; lo[k] = bb.int / 1e6 }
+        return la to lo
+    }
 
     /** Places matching [q], best first. Empty when there is no index or the query has no words. */
     fun search(ctx: Context, q: String, lat: Double, lon: Double): List<Dest> {
@@ -153,7 +182,7 @@ object PoiSearch {
         }
         synchronized(this) {
             try { db?.close() } catch (_: Exception) {}
-            db = null; broken = false; hasLimits = null
+            db = null; broken = false; tables.clear()
             val target = file(ctx)
             target.delete()
             if (!got.renameTo(target)) throw java.io.IOException("Couldn't move the file into place")

@@ -122,25 +122,13 @@ object RoadLimit {
     /** Roads with limits in the box from the offline search file; null when the file has none. */
     private fun localWays(ctx: android.content.Context, b: DoubleArray): List<Way>? {
         val d = PoiSearch.limitsDb(ctx) ?: return null
-        fun cell(la: Double, lo: Double) = (kotlin.math.floor(la * 100).toLong() + 9000) * 100000 + (kotlin.math.floor(lo * 100).toLong() + 18000)
-        val rows = (kotlin.math.floor(b[0] * 100).toLong()..kotlin.math.floor(b[2] * 100).toLong())
-        val ids = HashSet<Long>()
-        for (r in rows) {
-            val lo0 = cell(r / 100.0 + 0.0001, b[1]); val lo1 = cell(r / 100.0 + 0.0001, b[3])
-            d.rawQuery("SELECT id FROM lim_cell WHERE c BETWEEN ? AND ?", arrayOf(lo0.toString(), lo1.toString())).use {
-                while (it.moveToNext()) ids.add(it.getLong(0))
-            }
-        }
+        val ids = PoiSearch.cellIds(d, "lim", b)
         val out = ArrayList<Way>(ids.size)
         for (chunk in ids.chunked(400)) {
             d.rawQuery("SELECT a, f, b, mph, ow, name, pts FROM lim WHERE id IN (${chunk.joinToString(",")})", null).use { c ->
                 while (c.moveToNext()) {
-                    val blob = c.getBlob(6)
-                    val bb = java.nio.ByteBuffer.wrap(blob).order(java.nio.ByteOrder.LITTLE_ENDIAN)
-                    val n = blob.size / 8
-                    if (n < 2) continue
-                    val la = DoubleArray(n); val lo = DoubleArray(n)
-                    for (k in 0 until n) { la[k] = bb.int / 1e6; lo[k] = bb.int / 1e6 }
+                    val (la, lo) = PoiSearch.points(c.getBlob(6))
+                    if (la.size < 2) continue
                     fun v(i: Int): Int? = if (c.isNull(i)) null else c.getInt(i)
                     out.add(Way(la, lo, v(0), v(1), v(2), c.getInt(3) == 1, c.getInt(4) == 1, c.getString(5) ?: ""))
                 }

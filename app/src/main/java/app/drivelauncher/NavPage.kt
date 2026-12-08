@@ -42,6 +42,10 @@ class NavPage(private val a: MainActivity, private val portrait: Boolean) {
     private val onTurn = 0xFFFFFFFF.toInt()
     /** "Then" chip under the next-turn panel when the turn after it comes soon after (like Google Maps). */
     private val thenBox = a.hbox(8f)
+    /** Under the next-turn panel: lane arrows, "Then", the route note. */
+    private val underTurn = a.vbox(6f)
+    private val laneBar = LaneView(a)
+    private var shownLanes: List<Lanes.Lane>? = null
     private val thenArrow = ArrowView()
     private val turnDist: TextView = a.label(34f, onTurn, F.display).tnum()
     private val turnText: TextView = a.label(18f, onTurn, F.semibold, lines = 2)
@@ -53,7 +57,9 @@ class NavPage(private val a: MainActivity, private val portrait: Boolean) {
     private val speedSign = SpeedSignView(a)
     private var shownSpeed = -1
     private var shownOver = false
-    private val eta: TextView = a.label(18f, C.TEXT, F.semibold).tnum()
+    /** Arrival panel like Google Maps: minutes big and green, distance and arrival time under it. */
+    private val etaMin: TextView = a.label(26f, if (C.night) 0xFF81C995.toInt() else 0xFF188038.toInt(), F.bold).tnum()
+    private val etaRest: TextView = a.label(15f, C.TEXT2, F.medium).tnum()
     private val side = a.vbox(10f)
     private val muteBtn = IconBtn(a, Ic.SPEAKER, 22f)
     /** +, − and "back to me" while choosing where to go (drag the map to look around). */
@@ -148,16 +154,24 @@ class NavPage(private val a: MainActivity, private val portrait: Boolean) {
         thenBox.gravity = Gravity.CENTER_VERTICAL
         thenBox.addView(a.label(16f, 0xFFFFFFFF.toInt(), F.semibold).apply { text = "Then" }, lp(WRAP, WRAP))
         thenBox.addView(thenArrow, lp(S.i(34), S.i(34)))
-        view.addView(thenBox, flp(WRAP, S.i(44), Gravity.START or Gravity.TOP).apply { setMargins(S.i(14), S.i(14 + 112), 0, 0) })
+        laneBar.background = roundBg(if (C.night) NAV_GREEN_DARK_NIGHT else NAV_GREEN_DARK, 14f)
+        laneBar.showIf(false)
+        underTurn.addView(laneBar, lp(MATCH, S.i(56)))
+        underTurn.addView(thenBox, lp(WRAP, S.i(44)))
         status.background = roundBg(C.FLOAT, 12f)
         status.pad(12f, 8f)
-        view.addView(status, flp(tw, WRAP, Gravity.START or Gravity.TOP).apply { setMargins(S.i(14), S.i(14 + 166), S.i(14), 0) })
+        underTurn.addView(status, lp(MATCH, WRAP))
+        view.addView(underTurn, flp(tw, WRAP, Gravity.START or Gravity.TOP).apply { setMargins(S.i(14), S.i(14 + 108), S.i(14), 0) })
 
         // ---- driving: arrival time at the bottom, buttons at the right
-        etaBox.background = roundBg(C.FLOAT, 16f, C.BORDER)
-        etaBox.pad(16f, 0f)
-        etaBox.addView(eta, lp(WRAP, WRAP))
-        view.addView(etaBox, flp(WRAP, S.i(56), Gravity.START or Gravity.BOTTOM).apply { setMargins(S.i(14), 0, 0, S.i(14)) })
+        etaBox.background = roundBg(C.FLOAT, 18f, C.BORDER)
+        etaBox.pad(20f, 0f)
+        etaBox.gravity = Gravity.CENTER_VERTICAL
+        val etaCol = a.vbox(0f)
+        etaCol.addView(etaMin.apply { includeFontPadding = false }, lp(WRAP, WRAP))
+        etaCol.addView(etaRest, lp(WRAP, WRAP))
+        etaBox.addView(etaCol, lp(WRAP, WRAP))
+        view.addView(etaBox, flp(WRAP, S.i(76), Gravity.START or Gravity.BOTTOM).apply { setMargins(S.i(14), 0, 0, S.i(14)) })
         // speed: a rounded box with the number and km/h, the limit sign beside it
         val speedBox = android.widget.LinearLayout(a).apply {
             orientation = android.widget.LinearLayout.VERTICAL
@@ -169,7 +183,7 @@ class NavPage(private val a: MainActivity, private val portrait: Boolean) {
         speedRow.gravity = Gravity.CENTER_VERTICAL
         speedRow.addView(speedBox, lp(S.i(78), S.i(78)))
         speedRow.addView(speedSign, lp(S.i(70), S.i(70)))
-        view.addView(speedRow, flp(WRAP, WRAP, Gravity.START or Gravity.BOTTOM).apply { setMargins(S.i(14), 0, 0, S.i(14 + 56 + 10)) })
+        view.addView(speedRow, flp(WRAP, WRAP, Gravity.START or Gravity.BOTTOM).apply { setMargins(S.i(14), 0, 0, S.i(14 + 76 + 10)) })
         fun sideBtn(b: IconBtn, desc: String, click: () -> Unit) {
             b.contentDescription = desc; b.circle = true; b.bgColor = C.FLOAT; b.fg = C.TEXT
             b.setOnClickListener { click(); update() }
@@ -356,7 +370,7 @@ class NavPage(private val a: MainActivity, private val portrait: Boolean) {
         mapCtl.showIf(!driving)
         map.pannable = !driving
         turnBox.showIf(driving)
-        if (!driving) thenBox.showIf(false)
+        if (!driving) { thenBox.showIf(false); laneBar.showIf(false); shownLanes = null }
         etaBox.showIf(driving)
         speedRow.showIf(driving)
         if (driving) {
@@ -418,7 +432,9 @@ class NavPage(private val a: MainActivity, private val portrait: Boolean) {
             arrow.m = m
             turnDist.put(if (Guide.status == "Arrived") "Arrived" else Words.distance(Guide.toNext))
             turnText.put(if (Guide.status == "Arrived") (Guide.dest?.name ?: "") else m?.let { Words.instruction(it) } ?: "")
-            eta.put(Guide.eta())
+            val secs = Guide.remainingSeconds()
+            etaMin.put(Words.duration(secs))
+            etaRest.put("${Words.distance(Guide.remaining())} · ${Fmt.time(System.currentTimeMillis() + (secs * 1000).toLong())}")
             status.put(Guide.status)
             status.showIf(Guide.status.isNotEmpty() && Guide.status != "Arrived")
             map.route = r.points
@@ -426,6 +442,13 @@ class NavPage(private val a: MainActivity, private val portrait: Boolean) {
             val then = thenAfter(r, Guide.next)
             thenArrow.m = then
             thenBox.showIf(then != null && Guide.status != "Arrived")
+        }
+        // lanes for the next turn, from 600 m before it (when the offline file has them for that road)
+        val lanes = if (Guide.status != "Arrived" && (Guide.toNext < 600.0 || Lanes.forTest != null)) Lanes.forNext(a) else null
+        if (lanes !== shownLanes) {
+            shownLanes = lanes
+            laneBar.lanes = lanes ?: emptyList()
+            laneBar.showIf(lanes != null)
         }
         muteBtn.alpha = if (Guide.muted) 0.45f else 1f
         overviewBtn.fg = if (overview) C.accent else C.TEXT

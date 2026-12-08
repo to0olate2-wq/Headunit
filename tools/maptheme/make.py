@@ -49,6 +49,24 @@ ROADS = [
 ]
 
 
+# key, values, icon, zoom-min, label colour (day), priority (higher wins when labels collide)
+POI_ICONS = [
+    ("amenity", "hospital", "hospital", 14, "#C5221F", 12),
+    ("amenity", "fuel", "fuel", 15, "#1967D2", 11),
+    ("shop", "mall|department_store", "shop", 15, "#1967D2", 10),
+    ("tourism", "hotel", "hotel", 16, "#C2185B", 8),
+    ("amenity", "place_of_worship", "mosque", 16, "#5F6B7F", 7),
+    ("shop", "supermarket", "shop", 16, "#1967D2", 7),
+    ("amenity", "clinic|pharmacy", "pharmacy", 17, "#C5221F", 6),
+    ("amenity", "parking", "parking", 17, "#3C5FC2", 4),
+    ("amenity", "restaurant|fast_food|food_court", "food", 17, "#C26401", 5),
+    ("amenity", "cafe", "cafe", 17, "#C26401", 5),
+]
+# lighter label colours on the dark map
+NIGHT_POI = {"hospital": "#F28B82", "fuel": "#8AB4F8", "shop": "#8AB4F8", "hotel": "#F48FB1", "mosque": "#AEB8C8",
+             "pharmacy": "#F28B82", "parking": "#8AB4F8", "food": "#FCAD70", "cafe": "#FCAD70"}
+
+
 def theme(c: dict) -> str:
     out = []
     w = out.append
@@ -142,8 +160,15 @@ def theme(c: dict) -> str:
     w(f'<rule e="node" k="place" v="city" zoom-min="6">'
       f'<caption k="name" font-size="19" font-style="bold" fill="{c["city"]}" stroke="{c["halo"]}" stroke-width="3" priority="40"/></rule>')
 
-    # a few landmark names (malls, hospitals, parks), small and grey like Google's place labels
-    w(f'<rule e="any" k="shop|amenity|leisure|tourism|aeroway" v="mall|hospital|university|park|stadium|attraction|museum|aerodrome" zoom-min="17">'
+    # places with Google-style icons (tools/maptheme/icons.py) and their names beside them, in the icon's colour
+    for key, vals, icon, zmin, colour, prio in POI_ICONS:
+        col = colour if c is DAY else NIGHT_POI.get(icon, colour)
+        w(f'<rule e="any" k="{key}" v="{vals}" zoom-min="{zmin}">'
+          f'<symbol id="i-{icon}-{zmin}" src="icons/{icon}.png" symbol-width="18" symbol-height="18" priority="{prio}"/>'
+          f'<caption k="name" symbol-id="i-{icon}-{zmin}" position="right" font-size="12" font-style="bold" fill="{col}" '
+          f'stroke="{c["halo"]}" stroke-width="3" priority="{prio - 1}"/></rule>')
+    # other landmarks: name only, small and grey
+    w(f'<rule e="any" k="leisure|tourism|aeroway" v="park|stadium|attraction|museum|aerodrome" zoom-min="17">'
       f'<caption k="name" font-size="12" fill="{c["poi_text"]}" stroke="{c["halo"]}" stroke-width="3" priority="2"/></rule>')
 
     w('</rendertheme>')

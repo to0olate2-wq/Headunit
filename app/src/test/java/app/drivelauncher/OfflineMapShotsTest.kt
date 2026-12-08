@@ -111,7 +111,11 @@ class OfflineMapShotsTest {
             var along = 0.0
             for (i in 1..road.size / 3) along += Geo.dist(road[i - 1][0], road[i - 1][1], road[i][0], road[i][1])
             Guide.setForTest(act, Dest("Dubai World Trade Centre", "Sheikh Zayed Road", road.last()[0], road.last()[1]), r, along)
+            // lane arrows as they look when the offline file has lanes for the road
+            Lanes.forTest = listOf(Lanes.Lane(listOf("left"), false), Lanes.Lane(listOf("through"), false),
+                Lanes.Lane(listOf("through", "right"), true), Lanes.Lane(listOf("right"), true))
             settle(act); save(act, "$name-offline-$theme-guide")
+            Lanes.forTest = null
             Guide.stop()
         }
     }

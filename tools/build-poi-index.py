@@ -106,6 +106,7 @@ class Collect(osmium.SimpleHandler):
         super().__init__()
         self.rows = {}  # (name, kind, cell) -> (name, kind, detail, lat, lon)
         self.limits = []  # (all, fwd, bwd, mph, oneway, name, points)
+        self.lanes = []  # (oneway, forward lanes, backward lanes, points)
 
     def add(self, tags, lat, lon):
         alt = arabic_name(tags)
@@ -133,6 +134,7 @@ class Collect(osmium.SimpleHandler):
 
     def way(self, w):
         self.limit(w)
+        self.lane(w)
         if not ("name" in w.tags or "name:en" in w.tags or "name:ar" in w.tags):
             return
         kind, _ = kind_detail(w.tags)
@@ -172,25 +174,60 @@ class Collect(osmium.SimpleHandler):
                             1 if mph else 0, 1 if oneway else 0, name, pts))
 
 
-def write_limits(db, limits, box=None):
-    db.execute("CREATE TABLE lim(id INTEGER PRIMARY KEY, a INT, f INT, b INT, mph INT NOT NULL, ow INT NOT NULL,"
-               " name TEXT NOT NULL, pts BLOB NOT NULL)")
-    db.execute("CREATE TABLE lim_cell(c INTEGER NOT NULL, id INTEGER NOT NULL, PRIMARY KEY(c, id)) WITHOUT ROWID")
+    def lane(self, w):
+        """Roads with turn lanes (turn:lanes), for the lane arrows before a turn."""
+        t = w.tags
+        if t.get("highway") not in LIMIT_ROADS:
+            return
+        oneway = t.get("oneway") in ("yes", "true", "1") or t.get("highway") in ("motorway", "motorway_link") \
+            or t.get("junction") == "roundabout"
+        if t.get("oneway") == "-1":
+            return
+        fwd = t.get("turn:lanes:forward") or (t.get("turn:lanes") if oneway else None) or ""
+        bwd = "" if oneway else (t.get("turn:lanes:backward") or "")
+        if "|" not in fwd and "|" not in bwd:
+            return  # one lane says nothing
+        try:
+            pts = [(nd.lat, nd.lon) for nd in w.nodes if nd.location.valid()]
+        except osmium.InvalidLocationError:
+            return
+        if len(pts) < 2:
+            return
+        self.lanes.append((1 if oneway else 0, fwd, bwd, pts))
+
+
+def write_ways(db, table, rows, box):
+    """Rows whose last item is the points; the rest go into the table's other columns. Returns the count."""
     n = 0
-    for (a, f, b, mph, ow, name, pts) in limits:
+    for row in rows:
+        pts = row[-1]
         if box and not any(box[0] <= la <= box[1] and box[2] <= lo <= box[3] for la, lo in pts):
             continue
         n += 1
         blob = b"".join(struct.pack("<ii", round(la * 1e6), round(lo * 1e6)) for la, lo in pts)
-        db.execute("INSERT INTO lim(id, a, f, b, mph, ow, name, pts) VALUES (?,?,?,?,?,?,?,?)", (n, a, f, b, mph, ow, name, blob))
+        marks = ",".join("?" * (len(row) + 1))
+        db.execute(f"INSERT INTO {table} VALUES ({marks})", (n, *row[:-1], blob))
         cells = set()
         for (la0, lo0), (la1, lo1) in zip(pts, pts[1:]):
             steps = max(1, int(max(abs(la1 - la0), abs(lo1 - lo0)) / 0.004))
             for k in range(steps + 1):
                 t = k / steps
                 cells.add(cell(la0 + (la1 - la0) * t, lo0 + (lo1 - lo0) * t))
-        db.executemany("INSERT OR IGNORE INTO lim_cell(c, id) VALUES (?,?)", [(c, n) for c in cells])
+        db.executemany(f"INSERT OR IGNORE INTO {table}_cell(c, id) VALUES (?,?)", [(c, n) for c in cells])
     return n
+
+
+def write_lanes(db, lanes, box=None):
+    db.execute("CREATE TABLE lane(id INTEGER PRIMARY KEY, ow INT NOT NULL, fwd TEXT NOT NULL, bwd TEXT NOT NULL, pts BLOB NOT NULL)")
+    db.execute("CREATE TABLE lane_cell(c INTEGER NOT NULL, id INTEGER NOT NULL, PRIMARY KEY(c, id)) WITHOUT ROWID")
+    return write_ways(db, "lane", lanes, box)
+
+
+def write_limits(db, limits, box=None):
+    db.execute("CREATE TABLE lim(id INTEGER PRIMARY KEY, a INT, f INT, b INT, mph INT NOT NULL, ow INT NOT NULL,"
+               " name TEXT NOT NULL, pts BLOB NOT NULL)")
+    db.execute("CREATE TABLE lim_cell(c INTEGER NOT NULL, id INTEGER NOT NULL, PRIMARY KEY(c, id)) WITHOUT ROWID")
+    return write_ways(db, "lim", limits, box)
 
 
 def main():
@@ -214,6 +251,7 @@ def main():
     db.execute("INSERT INTO poi_fts(poi_fts) VALUES ('rebuild')")
     db.execute("CREATE INDEX poi_kind ON poi(kind)")
     nlim = write_limits(db, c.limits, box)
+    nlane = write_lanes(db, c.lanes, box)
     db.execute("CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT)")
     import datetime, os
     db.executemany("INSERT INTO meta VALUES (?,?)", [
@@ -222,11 +260,12 @@ def main():
         ("built", datetime.date.today().isoformat()),
         ("rows", str(len(c.rows))),
         ("limits", str(nlim)),
+        ("lanes", str(nlane)),
     ])
     db.commit()
     db.execute("PRAGMA optimize")
     db.close()
-    print(f"rows: {len(c.rows)}, roads with speed limits: {nlim} -> {out}")
+    print(f"rows: {len(c.rows)}, roads with speed limits: {nlim}, roads with turn lanes: {nlane} -> {out}")
 
 
 if __name__ == "__main__":
