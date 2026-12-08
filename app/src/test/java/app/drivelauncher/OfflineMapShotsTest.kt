@@ -42,6 +42,9 @@ class OfflineMapShotsTest {
         while (SystemClock.elapsedRealtime() < until && quiet < 3) {
             Gps.lastFix = SystemClock.elapsedRealtime()
             act.show(MainActivity.Page.NAV); idle()
+            // nothing draws by itself in the simulated device: draw once so the map asks for its tiles
+            val v = act.window.decorView
+            v.draw(Canvas(Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)))
             Thread.sleep(1500)
             quiet = if (TileMapView.pendingTiles() == 0) quiet + 1 else 0
         }
