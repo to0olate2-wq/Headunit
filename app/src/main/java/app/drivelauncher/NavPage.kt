@@ -373,7 +373,11 @@ class NavPage(private val a: MainActivity, private val portrait: Boolean) {
             if (!Gps.lat.isNaN()) map.setPosition(Gps.lat, Gps.lon, Gps.bearing)
         }
         if (!driving) {
-            map.headingUp = true; map.tilt = 0f; map.carAt = 0.66f
+            // following the car with no route: Google's driving view (tilted, road ahead up); flat while looking around
+            val follow = map.mode == 0 && preview == null
+            map.headingUp = true
+            map.tilt = if (follow && Prefs.mapTilt) 45f else 0f
+            map.carAt = if (follow) (if (portrait) 0.72f else 0.75f) else 0.66f
             if (Gps.lastFix != lastFix) { lastFix = Gps.lastFix; if (preview == null) refreshNote() }
             status.showIf(false)
             return
@@ -399,7 +403,7 @@ class NavPage(private val a: MainActivity, private val portrait: Boolean) {
         overviewBtn.invalidate()
         if (overview) { map.mode = 1; map.headingUp = false; map.tilt = 0f }
         else {
-            map.mode = 0; map.headingUp = true; map.tilt = if (Prefs.mapTilt) 45f else 0f; map.carAt = if (portrait) 0.75f else 0.80f
+            map.mode = 0; map.headingUp = true; map.tilt = if (Prefs.mapTilt) 45f else 0f; map.carAt = if (portrait) 0.72f else 0.75f
             // like Google Maps: farther out at speed, close in as a turn comes up
             val k = Gps.speedKmh
             map.zoom = when {

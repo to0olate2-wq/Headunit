@@ -188,7 +188,8 @@ class TileMapView(ctx: Context) : View(ctx) {
         val offline = !lookLa.isNaN() && OfflineMaps.covers(lookLa, lookLo)
         val src = if (offline) (if (C.night) OFF_NIGHT else OFF_DAY) else (if (C.night) NIGHT else DAY)[srcIdx]
         tilePaint.colorFilter = if (src.dark) DARK else null
-        val base = 256f * max(1f, S.u)
+        // offline map: drawn bigger (roads, names) so it reads from the driver's seat like Google Maps does
+        val base = 256f * max(1f, S.u) * (if (offline) OFF_MAG else 1f)
 
         // what to centre on, and at which zoom
         var cLat = lat; var cLon = lon; var z0 = zoom
@@ -307,8 +308,9 @@ class TileMapView(ctx: Context) : View(ctx) {
             for (i in from + 1 until r.size) path.lineTo(sx(r[i][1]), sy(r[i][0]))
             p.style = Paint.Style.STROKE; p.strokeJoin = Paint.Join.ROUND; p.strokeCap = Paint.Cap.ROUND
             if (googleStyle) {
-                p.strokeWidth = S.p(12f); p.color = if (C.night) 0xFF1A4FA3.toInt() else 0xFF1558C0.toInt(); c.drawPath(path, p)
-                p.strokeWidth = S.p(8f); p.color = NAV_BLUE; c.drawPath(path, p)
+                // Google Maps' route: wide blue band with a darker edge, a little wider than the road under it
+                p.strokeWidth = S.p(16f); p.color = if (C.night) 0xFF1A4FA3.toInt() else 0xFF1558C0.toInt(); c.drawPath(path, p)
+                p.strokeWidth = S.p(11.5f); p.color = NAV_BLUE; c.drawPath(path, p)
             } else {
                 p.strokeWidth = S.p(8f); p.color = C.BG; c.drawPath(path, p)
                 p.strokeWidth = S.p(5f); p.color = C.accent; c.drawPath(path, p)
@@ -355,17 +357,20 @@ class TileMapView(ctx: Context) : View(ctx) {
             Plate.draw(context, c, "rear", rf, mk.width, mk.height)
         } else if (mode == 0 || (mode == 1 && !lat.isNaN())) {
             // whole-route view too: the arrow where the car is
-            val k = S.p(if (googleStyle) 1.2f else 1f)
+            val k = S.p(if (googleStyle) 1.45f else 1f)
             c.save()
             if (mode == 0) c.translate(ax, ay) else c.translate(sx(lon), sy(lat))
             c.rotate(if (rotate) 0f else bearing)
             p.style = Paint.Style.FILL
             // direction cone
             val arrowColor = if (googleStyle) NAV_BLUE else C.accent
-            p.shader = android.graphics.LinearGradient(0f, 0f, 0f, -70f * k, withAlpha(arrowColor, 0.38f), withAlpha(arrowColor, 0f), android.graphics.Shader.TileMode.CLAMP)
-            path.reset(); path.moveTo(0f, 0f); path.lineTo(-34f * k, -70f * k); path.lineTo(34f * k, -70f * k); path.close()
-            c.drawPath(path, p)
-            p.shader = null
+            if (!(googleStyle && rotate)) {
+                // direction cone (Google shows none while the map turns with the car)
+                p.shader = android.graphics.LinearGradient(0f, 0f, 0f, -70f * k, withAlpha(arrowColor, 0.38f), withAlpha(arrowColor, 0f), android.graphics.Shader.TileMode.CLAMP)
+                path.reset(); path.moveTo(0f, 0f); path.lineTo(-34f * k, -70f * k); path.lineTo(34f * k, -70f * k); path.close()
+                c.drawPath(path, p)
+                p.shader = null
+            }
             // glow
             p.color = withAlpha(arrowColor, 0.20f)
             c.drawCircle(0f, 0f, 24f * k, p)
@@ -491,7 +496,12 @@ class TileMapView(ctx: Context) : View(ctx) {
         private val OFF_NIGHT = Src("offn", 19, "© OpenStreetMap contributors · offline map", false, { z, x, y -> OfflineMaps.render(z, x, y, true) }) { _, _, _ -> "" }
         @Volatile private var srcIdx = 0
         private val srcFails = AtomicInteger(0)
-        private val mem = LruCache<String, Bitmap>(140)
+        /** How much bigger the offline map is drawn than a plain 256-px tile map (OfflineMaps renders at this size). */
+        const val OFF_MAG = 1.5f
+        /** Tile pictures kept in memory: at most 48 MB (offline tiles are bigger). */
+        private val mem = object : LruCache<String, Bitmap>(48 * 1024 * 1024) {
+            override fun sizeOf(key: String, value: Bitmap) = value.byteCount
+        }
         private val pending: MutableSet<String> = Collections.synchronizedSet(HashSet())
         private val failed = ConcurrentHashMap<String, Long>()
         private val pool = Executors.newFixedThreadPool(3)

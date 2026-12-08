@@ -74,7 +74,7 @@ object OfflineMaps {
         val key = fs.joinToString("|") { "${it.name}:${it.length()}" }
         if (key == loadedKey) return
         loadedKey = key
-        tag = Integer.toHexString(key.hashCode()) + "g2" // g2 = Google-like style, version 2 (new name = tiles drawn again)
+        tag = Integer.toHexString(key.hashCode()) + "g3" // g3 = Google-like style, drawn 1.5x (new name = tiles drawn again)
         close()
         if (fs.isEmpty()) { version++; return }
         try {
@@ -82,7 +82,9 @@ object OfflineMaps {
             val multi = MultiMapDataStore(MultiMapDataStore.DataPolicy.RETURN_ALL)
             for (f in fs) try { multi.addMapDataStore(MapFile(f, "en"), false, false) } catch (e: Exception) { Diag.log("map ${f.name}: ${e.message}") }
             val dm = DisplayModel()
-            dm.setUserScaleFactor(1.15f) // a little bigger labels for a car screen
+            // tiles are shown MapTiles.OFF_MAG times bigger than 256 px: draw them at that size so they stay sharp
+            val density = ctx.resources.displayMetrics.density.takeIf { it > 0f } ?: 1f
+            dm.setUserScaleFactor((kotlin.math.max(1f, S.u) * TileMapView.OFF_MAG / density).coerceIn(0.5f, 4f))
             // Google Maps look: our own styles (tools/maptheme/make.py), day and night
             val rt = style(ctx, "google-day.xml", dm)
             val rtN = style(ctx, "google-night.xml", dm)

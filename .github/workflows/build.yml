@@ -36,9 +36,22 @@ jobs:
           set -o pipefail
           ./gradlew --no-daemon --stacktrace assembleRelease 2>&1 | tee build.log
 
+      - name: Offline map for the map pictures (GCC, cached)
+        uses: actions/cache@v4
+        with:
+          path: gcc-states.map
+          key: mapsforge-gcc-states-v1
+
+      - name: Download the offline map if not cached
+        continue-on-error: true
+        run: |
+          [ -f gcc-states.map ] || curl -fL --retry 3 -o gcc-states.map https://download.mapsforge.org/maps/v5/asia/gcc-states.map
+
       - name: Tests and screen pictures
         id: test
         continue-on-error: true
+        env:
+          OFFLINE_MAP: ${{ github.workspace }}/gcc-states.map
         run: |
           set -o pipefail
           ./gradlew --no-daemon testReleaseUnitTest 2>&1 | tee test.log
