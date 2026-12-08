@@ -1,0 +1,67 @@
+name: Map style preview
+
+# Draws Dubai with the app's offline map style (day and night) so the look can be checked
+# without the head unit. Pictures: the "map-style" artifact of the run.
+on:
+  push:
+    branches: [main, tesla-ui]
+    paths: [tools/maptheme/**, app/src/main/assets/maptheme/**, .github/workflows/map-style.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: map-style
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Map file (GCC, cached)
+        uses: actions/cache@v4
+        with:
+          path: gcc-states.map
+          key: mapsforge-gcc-states-v1
+
+      - name: Download map and libraries
+        run: |
+          [ -f gcc-states.map ] || curl -fL --retry 3 -o gcc-states.map https://download.mapsforge.org/maps/v5/asia/gcc-states.map
+          mkdir -p lib && cd lib
+          M=https://repo1.maven.org/maven2
+          for a in core map map-reader map-awt; do
+            curl -fsSL -O $M/org/mapsforge/mapsforge-$a/0.25.0/mapsforge-$a-0.25.0.jar
+          done
+          curl -fsSL -O $M/net/sf/kxml/kxml2/2.3.0/kxml2-2.3.0.jar
+          curl -fsSL -O $M/com/kitfox/svg/svg-salamander/1.0/svg-salamander-1.0.jar
+
+      - name: Check the styles are up to date
+        run: |
+          python3 tools/maptheme/make.py
+          git diff --exit-code app/src/main/assets/maptheme || (echo "run tools/maptheme/make.py and commit" && exit 1)
+
+      - name: Draw
+        run: |
+          mkdir -p out build
+          javac -d build -cp "lib/*" tools/maptheme/Preview.java
+          run() { java -Djava.awt.headless=true -cp "build:lib/*" Preview gcc-states.map "app/src/main/assets/maptheme/google-$1.xml" "out/$2-$1.png" $3 $4 $5 ${6:-4}; }
+          for t in day night; do
+            run $t downtown 25.1972 55.2744 16
+            run $t marina 25.0800 55.1400 15
+            run $t city 25.1800 55.2500 13
+            run $t street 25.2048 55.2708 17 3
+          done
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: map-style
+          path: out/*.png

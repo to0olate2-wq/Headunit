@@ -48,6 +48,8 @@ object OfflineMaps {
     @Volatile private var store: MapDataStore? = null
     @Volatile private var renderer: DatabaseRenderer? = null
     @Volatile private var theme: RenderThemeFuture? = null
+    /** Night style (Google Maps' dark colours); the day one is [theme]. */
+    @Volatile private var themeNight: RenderThemeFuture? = null
     private var display: DisplayModel? = null
     @Volatile var version = 0
         private set
@@ -72,7 +74,7 @@ object OfflineMaps {
         val key = fs.joinToString("|") { "${it.name}:${it.length()}" }
         if (key == loadedKey) return
         loadedKey = key
-        tag = Integer.toHexString(key.hashCode()) + "m" // m = Motorider style
+        tag = Integer.toHexString(key.hashCode()) + "g1" // g1 = Google-like style, version 1 (new name = tiles drawn again)
         close()
         if (fs.isEmpty()) { version++; return }
         try {
@@ -81,10 +83,10 @@ object OfflineMaps {
             for (f in fs) try { multi.addMapDataStore(MapFile(f, "en"), false, false) } catch (e: Exception) { Diag.log("map ${f.name}: ${e.message}") }
             val dm = DisplayModel()
             dm.setUserScaleFactor(1.15f) // a little bigger labels for a car screen
-            // "Motorider": the style made for driving (roads stand out)
-            val rt = RenderThemeFuture(AndroidGraphicFactory.INSTANCE, MapsforgeThemes.MOTORIDER, dm)
-            Thread(rt).start()
-            store = multi; display = dm; theme = rt
+            // Google Maps look: our own styles (tools/maptheme/make.py), day and night
+            val rt = style(ctx, "google-day.xml", dm)
+            val rtN = style(ctx, "google-night.xml", dm)
+            store = multi; display = dm; theme = rt; themeNight = rtN
             renderer = DatabaseRenderer(multi, AndroidGraphicFactory.INSTANCE, InMemoryTileCache(32), TileBasedLabelStore(256), true, true, null)
             Diag.log("offline maps: ${fs.joinToString { it.name }}")
         } catch (e: Throwable) {
@@ -96,7 +98,19 @@ object OfflineMaps {
 
     private fun close() {
         try { store?.close() } catch (_: Exception) {}
-        store = null; renderer = null; theme = null
+        store = null; renderer = null; theme = null; themeNight = null
+    }
+
+    /** One of our map styles from assets/maptheme; Motorider if it can't be read. */
+    private fun style(ctx: Context, file: String, dm: DisplayModel): RenderThemeFuture {
+        val xml: org.mapsforge.map.rendertheme.XmlRenderTheme = try {
+            ctx.assets.open("maptheme/$file").close()
+            org.mapsforge.map.android.rendertheme.AssetsRenderTheme(ctx.assets, "maptheme/", file)
+        } catch (e: Exception) {
+            Diag.log("map style $file: ${e.message}")
+            MapsforgeThemes.MOTORIDER
+        }
+        return RenderThemeFuture(AndroidGraphicFactory.INSTANCE, xml, dm).also { Thread(it).start() }
     }
 
     /** Is (lat, lon) inside a downloaded map? */
@@ -105,12 +119,12 @@ object OfflineMaps {
         return try { s.boundingBox()?.contains(lat, lon) == true } catch (_: Exception) { false }
     }
 
-    /** Draw one 256-px map tile; null if no offline map covers it. */
+    /** Draw one 256-px map tile (day or [night] colours); null if no offline map covers it. */
     @Synchronized
-    fun render(z: Int, x: Int, y: Int): Bitmap? {
+    fun render(z: Int, x: Int, y: Int, night: Boolean = false): Bitmap? {
         val r = renderer ?: return null
         val s = store ?: return null
-        val t = theme ?: return null
+        val t = (if (night) themeNight else theme) ?: return null
         val dm = display ?: return null
         return try {
             val tile = Tile(x, y, z.toByte(), dm.tileSize)

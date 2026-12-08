@@ -401,7 +401,7 @@ class TileMapView(ctx: Context) : View(ctx) {
     }
 
     private fun tile(src: Src, z: Int, x: Int, y: Int): Bitmap? {
-        val key = if (src.render != null) "off${OfflineMaps.tag}/$z/$x/$y" else "${src.id}/$z/$x/$y"
+        val key = if (src.render != null) "${src.id}${OfflineMaps.tag}/$z/$x/$y" else "${src.id}/$z/$x/$y"
         mem.get(key)?.let { return it }
         if (pending.contains(key)) return null
         val failedAt = failed[key]
@@ -486,8 +486,9 @@ class TileMapView(ctx: Context) : View(ctx) {
             Src("osm", 19, "© OpenStreetMap contributors", false) { z, x, y -> "https://tile.openstreetmap.org/$z/$x/$y.png" },
         )
         /** Offline map tiles (drawn on the unit); the key changes when map files change. */
-        private val OFF_DAY = Src("offline", 19, "© OpenStreetMap contributors · offline map", false, { z, x, y -> OfflineMaps.render(z, x, y) }) { _, _, _ -> "" }
-        private val OFF_NIGHT = Src("offline", 19, "© OpenStreetMap contributors · offline map", true, { z, x, y -> OfflineMaps.render(z, x, y) }) { _, _, _ -> "" }
+        // offline: drawn in Google-like colours by our own styles (no colour inversion at night)
+        private val OFF_DAY = Src("off", 19, "© OpenStreetMap contributors · offline map", false, { z, x, y -> OfflineMaps.render(z, x, y, false) }) { _, _, _ -> "" }
+        private val OFF_NIGHT = Src("offn", 19, "© OpenStreetMap contributors · offline map", false, { z, x, y -> OfflineMaps.render(z, x, y, true) }) { _, _, _ -> "" }
         @Volatile private var srcIdx = 0
         private val srcFails = AtomicInteger(0)
         private val mem = LruCache<String, Bitmap>(140)
