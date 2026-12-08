@@ -66,5 +66,5 @@
 <rule e="node" k="place" v="village|hamlet" zoom-min="12"><caption k="name" font-size="14" fill="#B8BFC9" stroke="#1F2835" stroke-width="3" priority="18"/></rule>
 <rule e="node" k="place" v="town" zoom-min="9"><caption k="name" font-size="16" fill="#B8BFC9" stroke="#1F2835" stroke-width="3" priority="30"/></rule>
 <rule e="node" k="place" v="city" zoom-min="6"><caption k="name" font-size="19" font-style="bold" fill="#D6DAE0" stroke="#1F2835" stroke-width="3" priority="40"/></rule>
-<rule e="any" k="shop|amenity|leisure|tourism|aeroway" v="mall|hospital|university|park|stadium|attraction|museum|aerodrome" zoom-min="15"><caption k="name" font-size="12" fill="#9CA5B3" stroke="#1F2835" stroke-width="3" priority="2"/></rule>
+<rule e="any" k="shop|amenity|leisure|tourism|aeroway" v="mall|hospital|university|park|stadium|attraction|museum|aerodrome" zoom-min="17"><caption k="name" font-size="12" fill="#9CA5B3" stroke="#1F2835" stroke-width="3" priority="2"/></rule>
 </rendertheme>

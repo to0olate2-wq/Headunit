@@ -143,7 +143,7 @@ def theme(c: dict) -> str:
       f'<caption k="name" font-size="19" font-style="bold" fill="{c["city"]}" stroke="{c["halo"]}" stroke-width="3" priority="40"/></rule>')
 
     # a few landmark names (malls, hospitals, parks), small and grey like Google's place labels
-    w(f'<rule e="any" k="shop|amenity|leisure|tourism|aeroway" v="mall|hospital|university|park|stadium|attraction|museum|aerodrome" zoom-min="15">'
+    w(f'<rule e="any" k="shop|amenity|leisure|tourism|aeroway" v="mall|hospital|university|park|stadium|attraction|museum|aerodrome" zoom-min="17">'
       f'<caption k="name" font-size="12" fill="{c["poi_text"]}" stroke="{c["halo"]}" stroke-width="3" priority="2"/></rule>')
 
     w('</rendertheme>')
