@@ -64,6 +64,16 @@ object PoiSearch {
         }
     }
 
+    /** The search index when it also holds speed limits (built Dec 2026 or later), else null. */
+    fun limitsDb(ctx: Context): SQLiteDatabase? {
+        val d = open(ctx) ?: return null
+        if (hasLimits == null) hasLimits = try {
+            d.rawQuery("SELECT 1 FROM sqlite_master WHERE type='table' AND name='lim_cell'", null).use { it.moveToFirst() }
+        } catch (_: Exception) { false }
+        return if (hasLimits == true) d else null
+    }
+    @Volatile private var hasLimits: Boolean? = null
+
     /** Places matching [q], best first. Empty when there is no index or the query has no words. */
     fun search(ctx: Context, q: String, lat: Double, lon: Double): List<Dest> {
         val d = open(ctx) ?: return emptyList()
@@ -143,7 +153,7 @@ object PoiSearch {
         }
         synchronized(this) {
             try { db?.close() } catch (_: Exception) {}
-            db = null; broken = false
+            db = null; broken = false; hasLimits = null
             val target = file(ctx)
             target.delete()
             if (!got.renameTo(target)) throw java.io.IOException("Couldn't move the file into place")

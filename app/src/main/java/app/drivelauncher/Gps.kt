@@ -66,6 +66,7 @@ object Gps {
     }
 
     fun start(ctx: Context) {
+        RoadLimit.appCtx = ctx.applicationContext
         if (started) return
         if (ctx.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
             permission = false

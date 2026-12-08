@@ -34,6 +34,8 @@ object RoadLimit {
         private set
     @Volatile var status = "not started"
         private set
+    /** Set by Gps.start: lets the speed limits come from the offline search file (no internet needed). */
+    @Volatile var appCtx: android.content.Context? = null
 
     private class Way(val lat: DoubleArray, val lon: DoubleArray, val all: Int?, val fwd: Int?, val bwd: Int?, val mph: Boolean,
                       val oneway: Boolean, val name: String)
@@ -79,6 +81,14 @@ object RoadLimit {
         val nb = doubleArrayOf(cLat - dLat, cLon - dLon, cLat + dLat, cLon + dLon)
         status = "downloading roads"
         Thread {
+            // the offline search file has the limits too: use it first, no internet needed
+            val local = try { appCtx?.let { localWays(it, nb) } } catch (e: Exception) { Diag.log("speed limits offline: ${e.message}"); null }
+            if (local != null) {
+                ways = local; box = nb; failedAt = 0L; failCount = 0
+                status = "${local.size} roads with limits around you (offline file)"
+                fetching = false
+                return@Thread
+            }
             try {
                 val q = "[out:json][timeout:20];way[\"highway\"~\"^($TYPES)$\"](${fmt("%.5f,%.5f,%.5f,%.5f", nb[0], nb[1], nb[2], nb[3])});out tags geom qt;"
                 var err: Exception? = null
@@ -107,6 +117,36 @@ object RoadLimit {
                 fetching = false
             }
         }.start()
+    }
+
+    /** Roads with limits in the box from the offline search file; null when the file has none. */
+    private fun localWays(ctx: android.content.Context, b: DoubleArray): List<Way>? {
+        val d = PoiSearch.limitsDb(ctx) ?: return null
+        fun cell(la: Double, lo: Double) = (kotlin.math.floor(la * 100).toLong() + 9000) * 100000 + (kotlin.math.floor(lo * 100).toLong() + 18000)
+        val rows = (kotlin.math.floor(b[0] * 100).toLong()..kotlin.math.floor(b[2] * 100).toLong())
+        val ids = HashSet<Long>()
+        for (r in rows) {
+            val lo0 = cell(r / 100.0 + 0.0001, b[1]); val lo1 = cell(r / 100.0 + 0.0001, b[3])
+            d.rawQuery("SELECT id FROM lim_cell WHERE c BETWEEN ? AND ?", arrayOf(lo0.toString(), lo1.toString())).use {
+                while (it.moveToNext()) ids.add(it.getLong(0))
+            }
+        }
+        val out = ArrayList<Way>(ids.size)
+        for (chunk in ids.chunked(400)) {
+            d.rawQuery("SELECT a, f, b, mph, ow, name, pts FROM lim WHERE id IN (${chunk.joinToString(",")})", null).use { c ->
+                while (c.moveToNext()) {
+                    val blob = c.getBlob(6)
+                    val bb = java.nio.ByteBuffer.wrap(blob).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+                    val n = blob.size / 8
+                    if (n < 2) continue
+                    val la = DoubleArray(n); val lo = DoubleArray(n)
+                    for (k in 0 until n) { la[k] = bb.int / 1e6; lo[k] = bb.int / 1e6 }
+                    fun v(i: Int): Int? = if (c.isNull(i)) null else c.getInt(i)
+                    out.add(Way(la, lo, v(0), v(1), v(2), c.getInt(3) == 1, c.getInt(4) == 1, c.getString(5) ?: ""))
+                }
+            }
+        }
+        return out
     }
 
     /** 1, 2, 4, 8, 15 minutes between tries after repeated failures. */

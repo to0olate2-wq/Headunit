@@ -12,7 +12,9 @@ Usage: python3 build-poi-index.py gcc-states-latest.osm.pbf poi-gcc.db [minLat m
 The optional box keeps only features inside it, e.g. a UAE-only index:
   python3 build-poi-index.py gcc-states-latest.osm.pbf poi-uae.db 22.5 26.4 51.4 56.7
 """
+import math
 import sqlite3
+import struct
 import sys
 import unicodedata
 
@@ -74,10 +76,36 @@ def kind_detail(tags):
     return None, None
 
 
+LIMIT_ROADS = {"motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", "residential",
+               "motorway_link", "trunk_link", "primary_link", "secondary_link", "tertiary_link",
+               "living_street", "road"}
+
+
+def parse_limit(v):
+    """'50', '30 mph', '50;30' -> (km/h, mph?); zones, 'none', 'walk' -> None. Same as RoadLimit.parseLimit."""
+    if not v:
+        return None
+    first = v.replace("|", ";").split(";")[0].strip().lower()
+    mph = first.endswith("mph")
+    num = first.removesuffix("mph").removesuffix("km/h").removesuffix("kmh").strip()
+    if not num.isdigit():
+        return None
+    n = int(num)
+    if n <= 0 or n > 200:
+        return None
+    return (round(n * 1.609344) if mph else n), mph
+
+
+def cell(lat, lon):
+    """0.01 degree cells (about 1 km); the app looks up the cells around the car."""
+    return (math.floor(lat * 100) + 9000) * 100000 + (math.floor(lon * 100) + 18000)
+
+
 class Collect(osmium.SimpleHandler):
     def __init__(self):
         super().__init__()
         self.rows = {}  # (name, kind, cell) -> (name, kind, detail, lat, lon)
+        self.limits = []  # (all, fwd, bwd, mph, oneway, name, points)
 
     def add(self, tags, lat, lon):
         alt = arabic_name(tags)
@@ -104,6 +132,7 @@ class Collect(osmium.SimpleHandler):
             self.add(n.tags, n.location.lat, n.location.lon)
 
     def way(self, w):
+        self.limit(w)
         if not ("name" in w.tags or "name:en" in w.tags or "name:ar" in w.tags):
             return
         kind, _ = kind_detail(w.tags)
@@ -118,6 +147,50 @@ class Collect(osmium.SimpleHandler):
         lat = sum(p[0] for p in pts) / len(pts)
         lon = sum(p[1] for p in pts) / len(pts)
         self.add(w.tags, lat, lon)
+
+
+    def limit(self, w):
+        """Roads with a posted speed limit, for the speed limit sign without internet."""
+        t = w.tags
+        if t.get("highway") not in LIMIT_ROADS:
+            return
+        a = parse_limit(t.get("maxspeed"))
+        f = parse_limit(t.get("maxspeed:forward"))
+        b = parse_limit(t.get("maxspeed:backward"))
+        if not (a or f or b):
+            return
+        try:
+            pts = [(nd.lat, nd.lon) for nd in w.nodes if nd.location.valid()]
+        except osmium.InvalidLocationError:
+            return
+        if len(pts) < 2:
+            return
+        mph = (a or f or b)[1]
+        oneway = t.get("oneway") in ("yes", "true", "1") or t.get("highway") == "motorway" or t.get("junction") == "roundabout"
+        name = english_name(t) or t.get("ref", "")
+        self.limits.append((a[0] if a else None, f[0] if f else None, b[0] if b else None,
+                            1 if mph else 0, 1 if oneway else 0, name, pts))
+
+
+def write_limits(db, limits, box=None):
+    db.execute("CREATE TABLE lim(id INTEGER PRIMARY KEY, a INT, f INT, b INT, mph INT NOT NULL, ow INT NOT NULL,"
+               " name TEXT NOT NULL, pts BLOB NOT NULL)")
+    db.execute("CREATE TABLE lim_cell(c INTEGER NOT NULL, id INTEGER NOT NULL, PRIMARY KEY(c, id)) WITHOUT ROWID")
+    n = 0
+    for (a, f, b, mph, ow, name, pts) in limits:
+        if box and not any(box[0] <= la <= box[1] and box[2] <= lo <= box[3] for la, lo in pts):
+            continue
+        n += 1
+        blob = b"".join(struct.pack("<ii", round(la * 1e6), round(lo * 1e6)) for la, lo in pts)
+        db.execute("INSERT INTO lim(id, a, f, b, mph, ow, name, pts) VALUES (?,?,?,?,?,?,?,?)", (n, a, f, b, mph, ow, name, blob))
+        cells = set()
+        for (la0, lo0), (la1, lo1) in zip(pts, pts[1:]):
+            steps = max(1, int(max(abs(la1 - la0), abs(lo1 - lo0)) / 0.004))
+            for k in range(steps + 1):
+                t = k / steps
+                cells.add(cell(la0 + (la1 - la0) * t, lo0 + (lo1 - lo0) * t))
+        db.executemany("INSERT OR IGNORE INTO lim_cell(c, id) VALUES (?,?)", [(c, n) for c in cells])
+    return n
 
 
 def main():
@@ -140,6 +213,7 @@ def main():
     db.execute("CREATE VIRTUAL TABLE poi_fts USING fts5(name, alt, content='poi', content_rowid='id')")
     db.execute("INSERT INTO poi_fts(poi_fts) VALUES ('rebuild')")
     db.execute("CREATE INDEX poi_kind ON poi(kind)")
+    nlim = write_limits(db, c.limits, box)
     db.execute("CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT)")
     import datetime, os
     db.executemany("INSERT INTO meta VALUES (?,?)", [
@@ -147,11 +221,12 @@ def main():
         ("source", os.path.basename(src)),
         ("built", datetime.date.today().isoformat()),
         ("rows", str(len(c.rows))),
+        ("limits", str(nlim)),
     ])
     db.commit()
     db.execute("PRAGMA optimize")
     db.close()
-    print(f"rows: {len(c.rows)} -> {out}")
+    print(f"rows: {len(c.rows)}, roads with speed limits: {nlim} -> {out}")
 
 
 if __name__ == "__main__":
