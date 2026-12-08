@@ -404,16 +404,23 @@ class NavPage(private val a: MainActivity, private val portrait: Boolean) {
         if (overview) { map.mode = 1; map.headingUp = false; map.tilt = 0f }
         else {
             map.mode = 0; map.headingUp = true; map.tilt = if (Prefs.mapTilt) 45f else 0f; map.carAt = if (portrait) 0.72f else 0.75f
-            // like Google Maps: farther out at speed, close in as a turn comes up
-            val k = Gps.speedKmh
-            map.zoom = when {
-                Guide.toNext < 250.0 -> 17
-                k > 90 -> 15
-                k > 50 || Guide.toNext > 2000.0 -> 16
-                else -> 17
-            }
+            // like Google Maps: smoothly farther out at speed, closer in as a turn comes up
+            map.zoomTarget = navZoom(Gps.speedKmh, Guide.toNext)
         }
         map.invalidate()
+    }
+
+    private var zSpeed = Float.NaN
+
+    /**
+     * Guidance zoom (between whole levels): 17.3 in town, out to 15.3 at 120 km/h (speed smoothed so
+     * the map doesn't pump), and back in over the last 400 m before a turn so the turn is clear.
+     */
+    private fun navZoom(kmh: Float, toNext: Double): Float {
+        zSpeed = if (zSpeed.isNaN()) kmh else zSpeed + (kmh - zSpeed) * 0.15f
+        val bySpeed = 17.3f - ((zSpeed - 30f) / 90f).coerceIn(0f, 1f) * 2.0f
+        val near = ((400.0 - toNext) / 300.0).coerceIn(0.0, 1.0).toFloat()
+        return kotlin.math.max(bySpeed, bySpeed + (17.3f - bySpeed) * near)
     }
 
     /** The turn after the next one, when it follows within 400 m (Google Maps shows it as "Then"). */

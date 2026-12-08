@@ -167,6 +167,22 @@ class NavTest {
         assertEquals("arrive", r.maneuvers.last().type)
     }
 
+    @Test fun offlineRouteNeverHopsToTheOtherCarriageway() {
+        // a divided road (two one-way carriageways 30 m apart), both cut at the same tile edge
+        val g = OfflineRoute.Graph()
+        fun way(vararg p: Double) = Array(p.size / 2) { LatLong(p[it * 2], p[it * 2 + 1]) }
+        g.addWay(way(25.000, 55.0, 25.0025, 55.0, 25.005, 55.0), 27.0, "Road N", true)
+        g.addWay(way(25.00502, 55.0, 25.0075, 55.0, 25.010, 55.0), 27.0, "Road N", true)
+        g.addWay(way(25.010, 55.0003, 25.0075, 55.0003, 25.0051, 55.0003), 27.0, "Road S", true)
+        g.addWay(way(25.00498, 55.0003, 25.0025, 55.0003, 25.000, 55.0003), 27.0, "Road S", true)
+        g.joinLooseEnds(40.0)
+        val start = g.nearest(25.000, 55.0, 5.0)
+        val north = g.nearest(25.010, 55.0, 5.0)
+        val southEnd = g.nearest(25.000, 55.0003, 5.0)
+        assertNotNull(g.path(start, north))               // the cut is joined
+        assertEquals(null, g.path(start, southEnd))       // but never onto the other carriageway
+    }
+
     /** ZLink (CarPlay / Android Auto): status broadcast and turn-like notification text. */
     @Test fun zlinkProjection() {
         assertTrue(Projection.isProjection("com.zjinnova.zlink"))

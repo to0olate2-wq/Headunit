@@ -443,11 +443,11 @@ object Guide {
     /** From every GPS fix. */
     fun onFix(lat: Double, lon: Double, kmh: Float, bearing: Float) {
         if (!active || lat.isNaN()) return
-        try { update(lat, lon, kmh); checkOff(lat, lon, kmh, bearing) } catch (e: Exception) { Diag.log("nav: ${e.message}") }
+        try { update(lat, lon, kmh, bearing); checkOff(lat, lon, kmh, bearing) } catch (e: Exception) { Diag.log("nav: ${e.message}") }
     }
 
     /** Follow the car along the route and speak instructions in time. */
-    fun update(lat: Double, lon: Double, kmh: Float) {
+    fun update(lat: Double, lon: Double, kmh: Float, bearing: Float = Float.NaN) {
         val r = route ?: return
         if (lat.isNaN() || r.points.size < 2) { publish(); return }
         // nearest segment, looking a little back and well ahead of the last one
@@ -456,7 +456,10 @@ object Guide {
         for (i in from..to) {
             val p = r.points[i]; val q = r.points[i + 1]
             val st = Geo.toSegment(lat, lon, p[0], p[1], q[0], q[1])
-            if (st[0] < bestD) { bestD = st[0]; best = i; bestT = st[1] }
+            // a part of the route going the other way (the way back, the other carriageway) is a worse match
+            var d = st[0]
+            if (kmh > 15f && !bearing.isNaN() && kotlin.math.abs(Geo.turn(bearing.toDouble(), Geo.bearing(p[0], p[1], q[0], q[1]))) > 100.0) d += 40.0
+            if (d < bestD) { bestD = d; best = i; bestT = st[1] }
         }
         seg = best
         offBy = bestD

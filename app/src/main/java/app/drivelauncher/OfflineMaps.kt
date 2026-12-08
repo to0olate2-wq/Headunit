@@ -294,6 +294,8 @@ object OfflineRoute {
     class Graph {
         val lat = ArrayList<Double>(); val lon = ArrayList<Double>()
         val edges = ArrayList<ArrayList<Edge>>()
+        /** Road name at each point (first road that reached it), to join cut roads to the same road. */
+        private val nameAt = ArrayList<String>()
         private val index = HashMap<Long, Int>()
         private val grid = HashMap<Long, ArrayList<Int>>()
 
@@ -303,7 +305,7 @@ object OfflineRoute {
             val key = (Math.round(la * 1e6) shl 32) xor (Math.round(lo * 1e6) and 0xffffffffL)
             index[key]?.let { return it }
             val i = lat.size
-            lat.add(la); lon.add(lo); edges.add(ArrayList())
+            lat.add(la); lon.add(lo); edges.add(ArrayList()); nameAt.add("")
             index[key] = i
             grid.getOrPut(cell(la, lo)) { ArrayList() }.add(i)
             return i
@@ -312,6 +314,7 @@ object OfflineRoute {
         fun link(a: Int, b: Int, spd: Double, name: String, oneway: Boolean) {
             if (a == b) return
             val d = Geo.dist(lat[a], lon[a], lat[b], lon[b])
+            if (name.isNotEmpty()) { if (nameAt[a].isEmpty()) nameAt[a] = name; if (nameAt[b].isEmpty()) nameAt[b] = name }
             edges[a].add(Edge(b, d, d / spd, name))
             if (!oneway) edges[b].add(Edge(a, d, d / spd, name))
         }
@@ -331,13 +334,47 @@ object OfflineRoute {
             return best
         }
 
-        /** Repair roads cut at tile edges: join loose ends to the closest other road point. */
+        /**
+         * Repair roads cut at tile edges: a loose end (a point with one neighbour) is joined to the closest
+         * point of a road it can continue on, the same road first. One-way roads stay one-way: the end of a
+         * carriageway only leads on to road you may drive in that direction, so the route never hops onto
+         * the opposite carriageway (that made routes jump and guidance get confused).
+         */
         fun joinLooseEnds(maxM: Double) {
-            val deg = IntArray(lat.size)
-            for (i in edges.indices) for (e in edges[i]) { deg[i]++; deg[e.to]++ }
-            for (i in 0 until lat.size) if (deg[i] in 1..2) {
-                val j = nearest(lat[i], lon[i], maxM, i)
-                if (j >= 0 && edges[i].none { it.to == j }) link(i, j, 8.0, "", false)
+            val n = lat.size
+            val nb = Array(n) { HashSet<Int>(4) }
+            val hasIn = BooleanArray(n)
+            for (i in 0 until n) for (e in edges[i]) { nb[i].add(e.to); nb[e.to].add(i); hasIn[e.to] = true }
+            for (i in 0 until n) {
+                if (nb[i].size != 1) continue
+                val hasOut = edges[i].isNotEmpty()
+                val sink = hasIn[i] && !hasOut      // a one-way road ends here: carry on from here
+                val source = hasOut && !hasIn[i]    // a one-way road starts here: arrive here
+                var best = -1; var bestScore = Double.MAX_VALUE
+                val c0 = floor(lat[i] / 0.0005).toLong(); val c1 = floor(lon[i] / 0.0005).toLong()
+                val r = max(1, (maxM / 50).toInt() + 1)
+                for (dy in -r..r) for (dx in -r..r) {
+                    val list = grid[((c0 + dy) shl 32) xor ((c1 + dx) and 0xffffffffL)] ?: continue
+                    for (j in list) {
+                        if (j == i || j in nb[i]) continue
+                        if (sink && edges[j].isEmpty()) continue   // must be able to drive on from j
+                        if (source && !hasIn[j]) continue          // must be able to arrive at j
+                        val d = Geo.dist(lat[i], lon[i], lat[j], lon[j])
+                        if (d > maxM) continue
+                        val same = nameAt[i].isNotEmpty() && nameAt[i] == nameAt[j]
+                        val loose = nb[j].size == 1
+                        // same road and other loose ends first; a different road only when very close
+                        if (!same && !loose && d > maxM * 0.4) continue
+                        val score = d + (if (same) 0.0 else 20.0) + (if (loose) 0.0 else 5.0)
+                        if (score < bestScore) { bestScore = score; best = j }
+                    }
+                }
+                if (best < 0) continue
+                when {
+                    sink -> link(i, best, 8.0, nameAt[i], true)
+                    source -> link(best, i, 8.0, nameAt[i], true)
+                    else -> link(i, best, 8.0, "", false)
+                }
             }
         }
 
@@ -384,17 +421,63 @@ object OfflineRoute {
         return floor((1.0 - ln(tan(r) + 1.0 / cos(r)) / PI) / 2.0 * (1 shl z)).toInt()
     }
 
+    private val MAJOR = setOf("motorway", "trunk", "primary", "secondary", "tertiary",
+        "motorway_link", "trunk_link", "primary_link", "secondary_link", "tertiary_link")
+
     private fun addArea(g: Graph, z: Int, s: Double, w: Double, n: Double, e: Double, maxTiles: Int) {
         val x0 = tileX(w, z); val x1 = tileX(e, z); val y0 = tileY(n, z); val y1 = tileY(s, z)
         if ((x1 - x0 + 1).toLong() * (y1 - y0 + 1) > maxTiles) throw java.io.IOException("too far for an offline route")
-        val seen = HashSet<Int>()
-        for (y in y0..y1) for (x in x0..x1) for (wy in OfflineMaps.ways(z, x, y)) {
+        val tiles = HashSet<Long>()
+        for (y in y0..y1) for (x in x0..x1) tiles.add((x.toLong() shl 32) or (y.toLong() and 0xffffffffL))
+        addTiles(g, z, tiles, false, HashSet())
+    }
+
+    private fun addTiles(g: Graph, z: Int, tiles: Set<Long>, majorOnly: Boolean, seen: HashSet<Int>) {
+        for (t in tiles) for (wy in OfflineMaps.ways(z, (t shr 32).toInt(), t.toInt())) {
             val tags = wy.tags.associate { it.key to it.value }
-            val spd = speed(tags["highway"] ?: continue) ?: continue
+            val hw = tags["highway"] ?: continue
+            val spd = speed(hw) ?: continue
+            if (majorOnly && hw !in MAJOR) continue
             if (!seen.add(wy.hashCode())) continue
-            val one = tags["oneway"] == "yes" || tags["junction"] == "roundabout" || (tags["highway"] ?: "").startsWith("motorway")
+            val one = tags["oneway"] == "yes" || tags["junction"] == "roundabout" || hw.startsWith("motorway")
             for (line in wy.latLongs) g.addWay(line, spd, tags["name"] ?: tags["ref"] ?: "", one)
         }
+    }
+
+    /**
+     * Long trips: the first route uses the simplified main roads of the overview map, whose lines cut
+     * corners. Route again on the detailed roads in a strip around it, so the blue line lies on the
+     * real road and the turns are right. Null when the strip is too big or no detailed route is found.
+     */
+    private fun refine(coarse: Route, fLa: Double, fLo: Double, tLa: Double, tLo: Double): Route? {
+        val z = 14
+        val near = HashSet<Long>(); val strip = HashSet<Long>()
+        fun key(la: Double, lo: Double) = (tileX(lo, z).toLong() shl 32) or (tileY(la, z).toLong() and 0xffffffffL)
+        fun around(set: HashSet<Long>, la: Double, lo: Double, m: Double) {
+            val dLa = m / 111_000.0; val dLo = m / (111_000.0 * max(0.2, cos(Math.toRadians(la))))
+            for (a in -1..1) for (b in -1..1) set.add(key(la + a * dLa, lo + b * dLo))
+        }
+        around(near, fLa, fLo, 3000.0); around(near, tLa, tLo, 3000.0)
+        // points every ~500 m along the first route
+        val pts = coarse.points
+        for (i in 0 until pts.size - 1) {
+            val p = pts[i]; val q = pts[i + 1]
+            val steps = max(1, (Geo.dist(p[0], p[1], q[0], q[1]) / 500.0).toInt())
+            for (k in 0..steps) {
+                val t = k.toDouble() / steps
+                around(strip, p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, 1200.0)
+            }
+            if (strip.size > 900) return null
+        }
+        val g = Graph()
+        val seen = HashSet<Int>()
+        addTiles(g, z, near, false, seen)          // every street near both ends
+        addTiles(g, z, strip - near, true, seen)   // main roads, detailed, in between
+        g.joinLooseEnds(40.0)
+        val a = g.nearest(fLa, fLo, 600.0); val b = g.nearest(tLa, tLo, 600.0)
+        if (a < 0 || b < 0) return null
+        val p = g.path(a, b) ?: return null
+        return build(g, p, fLa, fLo, tLa, tLo)
     }
 
     fun route(fLa: Double, fLo: Double, tLa: Double, tLo: Double): Route {
@@ -421,7 +504,9 @@ object OfflineRoute {
         val a = g.nearest(fLa, fLo, 600.0); val b = g.nearest(tLa, tLo, 600.0)
         if (a < 0 || b < 0) throw java.io.IOException("no road near the start or the destination")
         val p = g.path(a, b) ?: throw java.io.IOException("no road connection found in the offline map")
-        return build(g, p, fLa, fLo, tLa, tLo)
+        val r = build(g, p, fLa, fLo, tLa, tLo)
+        if (d < 25_000) return r
+        return try { refine(r, fLa, fLo, tLa, tLo) } catch (e: Exception) { Diag.log("offline route detail: ${e.message}"); null } ?: r
     }
 
     /** Points, distance, time and turn instructions from a path. */

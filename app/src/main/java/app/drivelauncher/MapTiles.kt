@@ -38,8 +38,15 @@ class TileMapView(ctx: Context) : View(ctx) {
     var lat = Double.NaN
     var lon = Double.NaN
     var bearing = 0f
-    var zoom = 16
-        set(v) { field = v.coerceIn(3, 19); invalidate() }
+    /** Whole zoom level (buttons, saved zoom). Setting it moves [zoomTarget]. */
+    var zoom: Int
+        get() = Math.round(zoomTarget)
+        set(v) { zoomTarget = v.toFloat() }
+    /** The zoom wanted, also between levels (guidance zooms like Google Maps); the map glides to it. */
+    var zoomTarget = 16f
+        set(v) { field = v.coerceIn(3f, 19f); invalidate() }
+    private var zoomNow = Float.NaN
+    private var zoomAt = 0L
     /** 0 follow the car, 1 fit [route], 2 centre on [fixed] */
     var mode = 0
         set(v) { field = v; invalidate() }
@@ -191,11 +198,23 @@ class TileMapView(ctx: Context) : View(ctx) {
         val offline = !lookLa.isNaN() && OfflineMaps.covers(lookLa, lookLo)
         val src = if (offline) (if (C.night) OFF_NIGHT else OFF_DAY) else (if (C.night) NIGHT else DAY)[srcIdx]
         tilePaint.colorFilter = if (src.dark) DARK else null
+        // zoom glides (about half a second) instead of jumping a whole level, like Google Maps
+        val nowMs = SystemClock.uptimeMillis()
+        if (zoomNow.isNaN() || !Motion.on || mode == 1) zoomNow = zoomTarget
+        else {
+            val dt = ((nowMs - zoomAt) / 1000f).coerceIn(0f, 0.1f)
+            zoomNow += (zoomTarget - zoomNow) * (1f - kotlin.math.exp(-dt / 0.5f))
+            if (abs(zoomTarget - zoomNow) < 0.004f) zoomNow = zoomTarget
+        }
+        zoomAt = nowMs
+        if (zoomNow != zoomTarget) postInvalidateOnAnimation()
+        val zLevel = Math.round(zoomNow)
+        val zScale = if (mode == 1) 1f else Math.pow(2.0, (zoomNow - zLevel).toDouble()).toFloat()
         // offline map: drawn bigger (roads, names) so it reads from the driver's seat like Google Maps does
-        val base = 256f * max(1f, S.u) * (if (offline) OFF_MAG else 1f)
+        val base = 256f * max(1f, S.u) * (if (offline) OFF_MAG else 1f) * zScale
 
         // what to centre on, and at which zoom
-        var cLat = lat; var cLon = lon; var z0 = zoom
+        var cLat = lat; var cLon = lon; var z0 = zLevel
         val r = route
         var ax = w / 2f; var ay = h * carAt
         when {
