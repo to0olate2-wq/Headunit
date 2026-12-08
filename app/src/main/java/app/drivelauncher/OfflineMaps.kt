@@ -344,10 +344,12 @@ object OfflineRoute {
             val n = lat.size
             val nb = Array(n) { HashSet<Int>(4) }
             val hasIn = BooleanArray(n)
+            // taken before any joining, so new joins don't change what a point is
+            val hasOutAt = BooleanArray(n) { edges[it].isNotEmpty() }
             for (i in 0 until n) for (e in edges[i]) { nb[i].add(e.to); nb[e.to].add(i); hasIn[e.to] = true }
             for (i in 0 until n) {
                 if (nb[i].size != 1) continue
-                val hasOut = edges[i].isNotEmpty()
+                val hasOut = hasOutAt[i]
                 val sink = hasIn[i] && !hasOut      // a one-way road ends here: carry on from here
                 val source = hasOut && !hasIn[i]    // a one-way road starts here: arrive here
                 var best = -1; var bestScore = Double.MAX_VALUE
@@ -357,7 +359,7 @@ object OfflineRoute {
                     val list = grid[((c0 + dy) shl 32) xor ((c1 + dx) and 0xffffffffL)] ?: continue
                     for (j in list) {
                         if (j == i || j in nb[i]) continue
-                        if (sink && edges[j].isEmpty()) continue   // must be able to drive on from j
+                        if (sink && !hasOutAt[j]) continue          // must be able to drive on from j
                         if (source && !hasIn[j]) continue          // must be able to arrive at j
                         val d = Geo.dist(lat[i], lon[i], lat[j], lon[j])
                         if (d > maxM) continue
