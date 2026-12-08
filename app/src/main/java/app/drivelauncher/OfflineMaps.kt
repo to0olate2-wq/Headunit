@@ -365,8 +365,8 @@ object OfflineRoute {
                         if (d > maxM) continue
                         val same = nameAt[i].isNotEmpty() && nameAt[i] == nameAt[j]
                         val loose = nb[j].size == 1
-                        // same road and other loose ends first; a different road only when very close
-                        if (!same && !loose && d > maxM * 0.4) continue
+                        // the same road (a cut) up to maxM; a different road only when very close
+                        if (!same && d > maxM * 0.4) continue
                         val score = d + (if (same) 0.0 else 20.0) + (if (loose) 0.0 else 5.0)
                         if (score < bestScore) { bestScore = score; best = j }
                     }
