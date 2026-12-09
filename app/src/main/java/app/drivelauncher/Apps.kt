@@ -87,9 +87,12 @@ object Apps {
         return zlinkCache
     }
 
-    fun findMaps(ctx: Context): String? =
-        listOf("com.google.android.apps.maps", "com.waze", "com.here.app.maps", "app.organicmaps", "net.osmand", "com.sygic.aura")
+    /** The maps app to open: the one chosen in Settings first (HERE WeGo / Google Maps), then any installed. */
+    fun findMaps(ctx: Context): String? {
+        val chosen = when (Prefs.navApp) { "here" -> Places.HERE; "maps" -> Places.GOOGLE; else -> null }
+        return (listOfNotNull(chosen) + listOf(Places.GOOGLE, "com.waze", Places.HERE, "app.organicmaps", "net.osmand", "com.sygic.aura"))
             .firstOrNull { canLaunch(ctx, it) }
+    }
 
     fun findMusic(ctx: Context): String? =
         listOf("com.anghami", "com.spotify.music", "com.google.android.apps.youtube.music", "com.apple.android.music", "com.deezer.android.app")

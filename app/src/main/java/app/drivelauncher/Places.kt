@@ -77,8 +77,25 @@ object Places {
         save(list)
     }
 
+    const val GOOGLE = "com.google.android.apps.maps"
+    const val HERE = "com.here.app.maps"
+
+    /**
+     * HERE WeGo link: drive from where you are to a spot (HERE deeplinking, here.directions), or show a
+     * search (geo:) for an address or "fuel near me".
+     */
+    fun hereUri(p: Place, nearLat: Double = Double.NaN, nearLon: Double = Double.NaN): String {
+        val q = Uri.encode(p.query.ifBlank { p.name })
+        return when {
+            p.hasSpot -> "here.directions://v1.0/mylocation/${p.lat},${p.lon},${Uri.encode(p.name)}?ref=DriveLauncher&m=d"
+            !nearLat.isNaN() -> "geo:$nearLat,$nearLon?q=$q"
+            else -> "geo:0,0?q=$q"
+        }
+    }
+
     /** Which navigation app to use: the owner's choice, else Google Maps, else Waze, else any maps app. */
     private fun navPkg(a: MainActivity): String? = when (Prefs.navApp) {
+        "here" -> HERE.takeIf { Apps.canLaunch(a, it) }
         "maps" -> "com.google.android.apps.maps".takeIf { Apps.canLaunch(a, it) }
         "waze" -> "com.waze".takeIf { Apps.canLaunch(a, it) }
         else -> null
@@ -100,7 +117,10 @@ object Places {
         val pkg = navPkg(a)
         val q = Uri.encode(p.query)
         val nearby = NEARBY.any { it.icon == p.icon } && !p.hasSpot
+        val gpsOk = !Gps.lat.isNaN() && Gps.lat != 0.0
         val ok = when {
+            pkg == HERE -> start(a, hereUri(p, if (nearby && gpsOk) Gps.lat else Double.NaN, if (nearby && gpsOk) Gps.lon else Double.NaN), pkg) ||
+                (p.hasSpot && start(a, "https://share.here.com/r/mylocation/${p.lat},${p.lon},${Uri.encode(p.name)}?m=d", pkg))
             pkg == "com.waze" && p.hasSpot -> start(a, "https://waze.com/ul?ll=${p.lat},${p.lon}&navigate=yes", pkg)
             pkg == "com.waze" && nearby -> start(a, "https://waze.com/ul?q=$q", pkg)
             pkg == "com.waze" -> start(a, "https://waze.com/ul?q=$q&navigate=yes", pkg)
