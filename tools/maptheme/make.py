@@ -11,41 +11,41 @@ Colours: Google's own map style values where known (night = Google's "night" sty
 from pathlib import Path
 
 DAY = dict(
-    land="#F1F3F4", sea="#9CC0F9", water="#9CC0F9", park="#C6E8C9", forest="#BCDDBE", grass="#D4EED3",
-    sand="#F2EAD6", industrial="#EBEDF0", hospital="#F9E3E3", school="#F3EDE0", airport="#E8EAED",
-    runway="#D3D6DB", building="#E3E5E8", building_edge="#D5D8DC",
-    road="#FFFFFF", road_edge="#D5D8DC", minor_edge="#DEE1E5", path="#C4C8CE",
-    arterial="#FFFFFF", arterial_edge="#C9CDD2",
-    highway="#FDE293", highway_edge="#E8B83A", link="#FDE9A9", rail="#BDC1C6",
-    tunnel="#E8EAED",
-    road_text="#5F6368", road_halo="#FFFFFF", highway_text="#6B5100", highway_halo="#FDE293",
+    land="#E8EAED", sea="#9CC0F9", water="#9CC0F9", park="#C6E8C9", forest="#BCDDBE", grass="#D4EED3",
+    sand="#EDE3CB", industrial="#E1E4E8", hospital="#F9E3E3", school="#F3EDE0", airport="#E8EAED",
+    runway="#D3D6DB", building="#D9DCE1", building_edge="#C6CAD0",
+    road="#FFFFFF", road_edge="#C3C7CD", minor_edge="#CBCFD5", path="#B9BEC5",
+    arterial="#FFFFFF", arterial_edge="#B3B8C0",
+    highway="#FCD772", highway_edge="#D9A520", link="#FDE29A", rail="#B5BAC1",
+    tunnel="#DADDE2",
+    road_text="#3C4043", road_halo="#FFFFFF", highway_text="#6B5100", highway_halo="#FDE293",
     city="#202124", town="#3C4043", suburb="#70757A", halo="#FFFFFF", water_text="#3F6FB5",
     poi_text="#5F6368",
 )
 NIGHT = dict(
-    land="#242F3E", sea="#17263C", water="#17263C", park="#263C3F", forest="#25393B", grass="#283B3E",
+    land="#1E2633", sea="#142236", water="#142236", park="#263C3F", forest="#25393B", grass="#283B3E",
     sand="#2C3442", industrial="#273242", hospital="#3A2E3A", school="#2F3340", airport="#2A3545",
-    runway="#38414E", building="#2C3747", building_edge="#323E4F",
-    road="#38414E", road_edge="#212A37", minor_edge="#252E3C", path="#4A5464",
-    arterial="#435062", arterial_edge="#212A37",
-    highway="#746855", highway_edge="#1F2835", link="#665D4D", rail="#3A4554",
+    runway="#38414E", building="#283242", building_edge="#33405A",
+    road="#4A5568", road_edge="#141A24", minor_edge="#18202B", path="#55607A",
+    arterial="#59667E", arterial_edge="#141A24",
+    highway="#8C7C5C", highway_edge="#141A24", link="#7A6C50", rail="#3F4A5C",
     tunnel="#2E3746",
-    road_text="#9CA5B3", road_halo="#1F2835", highway_text="#F3D19C", highway_halo="#1F2835",
+    road_text="#C6CCD6", road_halo="#141A24", highway_text="#F3D19C", highway_halo="#1F2835",
     city="#D6DAE0", town="#B8BFC9", suburb="#8E97A4", halo="#1F2835", water_text="#515C6D",
     poi_text="#9CA5B3",
 )
 
 # road class -> (zoom-min, casing width, core width, kind)
 ROADS = [
-    ("service|living_street", 15, 0.85, 0.65, "minor"),
-    ("unclassified|residential|road", 13, 1.25, 1.0, "minor"),
-    ("tertiary_link|secondary_link|primary_link", 12, 1.35, 1.1, "arterial"),
-    ("tertiary", 11, 1.55, 1.25, "arterial"),
-    ("secondary", 10, 1.75, 1.42, "arterial"),
-    ("primary", 9, 1.95, 1.58, "arterial"),
-    ("trunk_link|motorway_link", 11, 1.45, 1.15, "link"),
-    ("trunk", 7, 2.2, 1.8, "highway"),
-    ("motorway", 6, 2.45, 2.0, "highway"),
+    ("service|living_street", 15, 1.1, 0.85, "minor"),
+    ("unclassified|residential|road", 13, 1.55, 1.25, "minor"),
+    ("tertiary_link|secondary_link|primary_link", 12, 1.7, 1.35, "arterial"),
+    ("tertiary", 11, 1.85, 1.5, "arterial"),
+    ("secondary", 10, 2.05, 1.7, "arterial"),
+    ("primary", 9, 2.3, 1.9, "arterial"),
+    ("trunk_link|motorway_link", 11, 1.75, 1.4, "link"),
+    ("trunk", 7, 2.55, 2.1, "highway"),
+    ("motorway", 6, 2.8, 2.3, "highway"),
 ]
 
 
@@ -137,11 +137,11 @@ def theme(c: dict) -> str:
     # road names along the road
     w('<rule e="way" k="area" v="~|no|false">')
     w(f'<rule e="way" k="highway" v="residential|unclassified|road|living_street|service" zoom-min="16">'
-      f'<pathText k="name" font-size="12" fill="{c["road_text"]}" stroke="{c["road_halo"]}" stroke-width="3" priority="-6"/></rule>')
+      f'<pathText k="name" font-size="13" font-style="bold" fill="{c["road_text"]}" stroke="{c["road_halo"]}" stroke-width="4" priority="-6"/></rule>')
     w(f'<rule e="way" k="highway" v="tertiary|secondary|primary|tertiary_link|secondary_link|primary_link" zoom-min="14">'
-      f'<pathText k="name" font-size="13" fill="{c["road_text"]}" stroke="{c["road_halo"]}" stroke-width="3" priority="-4"/></rule>')
+      f'<pathText k="name" font-size="15" font-style="bold" fill="{c["road_text"]}" stroke="{c["road_halo"]}" stroke-width="4" priority="-4"/></rule>')
     w(f'<rule e="way" k="highway" v="trunk|motorway" zoom-min="13">'
-      f'<pathText k="name" font-size="13" font-style="bold" fill="{c["highway_text"]}" stroke="{c["highway_halo"]}" stroke-width="3" priority="-2"/></rule>')
+      f'<pathText k="name" font-size="15" font-style="bold" fill="{c["highway_text"]}" stroke="{c["highway_halo"]}" stroke-width="4" priority="-2"/></rule>')
     w(f'<rule e="way" k="highway" v="trunk|motorway" zoom-min="10" zoom-max="12">'
       f'<pathText k="ref" font-size="12" font-style="bold" fill="{c["highway_text"]}" stroke="{c["highway_halo"]}" stroke-width="3" priority="-3"/></rule>')
     w('</rule>')

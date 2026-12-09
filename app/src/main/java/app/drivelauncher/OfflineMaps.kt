@@ -74,7 +74,7 @@ object OfflineMaps {
         val key = fs.joinToString("|") { "${it.name}:${it.length()}" }
         if (key == loadedKey) return
         loadedKey = key
-        tag = Integer.toHexString(key.hashCode()) + "g5" // g5 = Google-like style, drawn 1.5x, place icons (new name = tiles drawn again)
+        tag = Integer.toHexString(key.hashCode()) + "g6" // g6 = Google-like style, drawn 1.5x, place icons, clearer streets (new name = tiles drawn again)
         close()
         if (fs.isEmpty()) { version++; return }
         try {

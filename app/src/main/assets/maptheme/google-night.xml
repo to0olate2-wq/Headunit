@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Made by tools/maptheme/make.py: edit that file, not this one. -->
-<rendertheme xmlns="http://mapsforge.org/renderTheme" version="5" map-background="#242F3E" map-background-outside="#242F3E">
-<rule e="way" k="natural" v="issea|sea"><area fill="#17263C"/></rule>
-<rule e="way" k="natural" v="nosea"><area fill="#242F3E" stroke="#242F3E" stroke-width="1.0"/></rule>
-<rule e="way" k="natural" v="land"><area fill="#242F3E"/></rule>
+<rendertheme xmlns="http://mapsforge.org/renderTheme" version="5" map-background="#1E2633" map-background-outside="#1E2633">
+<rule e="way" k="natural" v="issea|sea"><area fill="#142236"/></rule>
+<rule e="way" k="natural" v="nosea"><area fill="#1E2633" stroke="#1E2633" stroke-width="1.0"/></rule>
+<rule e="way" k="natural" v="land"><area fill="#1E2633"/></rule>
 <rule e="way" k="natural" v="sand|beach|desert|dune|scrub|bare_rock|heath" zoom-min="10"><area fill="#2C3442"/></rule>
 <rule e="way" k="landuse" v="commercial|industrial|retail|railway|construction|brownfield" zoom-min="13"><area fill="#273242"/></rule>
 <rule e="way" k="amenity" v="hospital|clinic" zoom-min="13"><area fill="#3A2E3A"/></rule>
@@ -12,52 +12,52 @@
 <rule e="way" k="natural|landuse" v="forest|wood|orchard" zoom-min="10"><area fill="#25393B"/></rule>
 <rule e="way" k="landuse|natural" v="grass|meadow|grassland|village_green|recreation_ground|farmland" zoom-min="12"><area fill="#283B3E"/></rule>
 <rule e="way" k="leisure|landuse" v="park|garden|golf_course|pitch|playground|nature_reserve|cemetery" zoom-min="11"><area fill="#263C3F"/></rule>
-<rule e="way" k="natural|landuse|waterway" v="water|reservoir|basin|riverbank|dock|bay|lagoon"><area fill="#17263C"/></rule>
-<rule e="way" k="leisure" v="swimming_pool|marina" zoom-min="15"><area fill="#17263C"/></rule>
-<rule e="way" k="waterway" v="river|canal" zoom-min="11"><line stroke="#17263C" stroke-width="1.6"/></rule>
-<rule e="way" k="waterway" v="stream|drain|ditch" zoom-min="14"><line stroke="#17263C" stroke-width="0.6"/></rule>
+<rule e="way" k="natural|landuse|waterway" v="water|reservoir|basin|riverbank|dock|bay|lagoon"><area fill="#142236"/></rule>
+<rule e="way" k="leisure" v="swimming_pool|marina" zoom-min="15"><area fill="#142236"/></rule>
+<rule e="way" k="waterway" v="river|canal" zoom-min="11"><line stroke="#142236" stroke-width="1.6"/></rule>
+<rule e="way" k="waterway" v="stream|drain|ditch" zoom-min="14"><line stroke="#142236" stroke-width="0.6"/></rule>
 <rule e="way" k="aeroway" v="runway" zoom-min="11"><line stroke="#38414E" stroke-linecap="butt" stroke-width="3.5"/></rule>
 <rule e="way" k="aeroway" v="taxiway" zoom-min="13"><line stroke="#38414E" stroke-linecap="butt" stroke-width="1.0"/></rule>
-<rule e="way" k="building" v="*" zoom-min="15"><area fill="#2C3747" stroke="#323E4F" stroke-width="0.25"/></rule>
+<rule e="way" k="building" v="*" zoom-min="15"><area fill="#283242" stroke="#33405A" stroke-width="0.25"/></rule>
 <rule e="way" k="area" v="~|no|false">
-<rule e="way" k="highway" v="footway|path|pedestrian|steps|cycleway|track|bridleway" zoom-min="17"><line stroke="#4A5464" stroke-dasharray="4,4" stroke-linecap="butt" stroke-width="0.2"/></rule>
-<rule e="way" k="railway" v="rail|light_rail|subway|monorail" zoom-min="11"><rule e="way" k="tunnel" v="~|no|false"><line stroke="#3A4554" stroke-width="0.6"/></rule></rule>
+<rule e="way" k="highway" v="footway|path|pedestrian|steps|cycleway|track|bridleway" zoom-min="17"><line stroke="#55607A" stroke-dasharray="4,4" stroke-linecap="butt" stroke-width="0.2"/></rule>
+<rule e="way" k="railway" v="rail|light_rail|subway|monorail" zoom-min="11"><rule e="way" k="tunnel" v="~|no|false"><line stroke="#3F4A5C" stroke-width="0.6"/></rule></rule>
 <rule e="way" k="tunnel" v="yes|true|1|building_passage">
-<rule e="way" k="highway" v="service|living_street" zoom-min="15"><line stroke="#2E3746" stroke-width="0.65"/></rule>
-<rule e="way" k="highway" v="unclassified|residential|road" zoom-min="13"><line stroke="#2E3746" stroke-width="1.0"/></rule>
-<rule e="way" k="highway" v="tertiary_link|secondary_link|primary_link" zoom-min="12"><line stroke="#2E3746" stroke-width="1.1"/></rule>
-<rule e="way" k="highway" v="tertiary" zoom-min="11"><line stroke="#2E3746" stroke-width="1.25"/></rule>
-<rule e="way" k="highway" v="secondary" zoom-min="10"><line stroke="#2E3746" stroke-width="1.42"/></rule>
-<rule e="way" k="highway" v="primary" zoom-min="9"><line stroke="#2E3746" stroke-width="1.58"/></rule>
-<rule e="way" k="highway" v="trunk_link|motorway_link" zoom-min="11"><line stroke="#2E3746" stroke-width="1.15"/></rule>
-<rule e="way" k="highway" v="trunk" zoom-min="7"><line stroke="#2E3746" stroke-width="1.8"/></rule>
-<rule e="way" k="highway" v="motorway" zoom-min="6"><line stroke="#2E3746" stroke-width="2.0"/></rule>
+<rule e="way" k="highway" v="service|living_street" zoom-min="15"><line stroke="#2E3746" stroke-width="0.85"/></rule>
+<rule e="way" k="highway" v="unclassified|residential|road" zoom-min="13"><line stroke="#2E3746" stroke-width="1.25"/></rule>
+<rule e="way" k="highway" v="tertiary_link|secondary_link|primary_link" zoom-min="12"><line stroke="#2E3746" stroke-width="1.35"/></rule>
+<rule e="way" k="highway" v="tertiary" zoom-min="11"><line stroke="#2E3746" stroke-width="1.5"/></rule>
+<rule e="way" k="highway" v="secondary" zoom-min="10"><line stroke="#2E3746" stroke-width="1.7"/></rule>
+<rule e="way" k="highway" v="primary" zoom-min="9"><line stroke="#2E3746" stroke-width="1.9"/></rule>
+<rule e="way" k="highway" v="trunk_link|motorway_link" zoom-min="11"><line stroke="#2E3746" stroke-width="1.4"/></rule>
+<rule e="way" k="highway" v="trunk" zoom-min="7"><line stroke="#2E3746" stroke-width="2.1"/></rule>
+<rule e="way" k="highway" v="motorway" zoom-min="6"><line stroke="#2E3746" stroke-width="2.3"/></rule>
 </rule>
 <rule e="way" k="tunnel" v="~|no|false">
-<rule e="way" k="highway" v="service|living_street" zoom-min="15"><line stroke="#252E3C" stroke-width="0.85"/></rule>
-<rule e="way" k="highway" v="unclassified|residential|road" zoom-min="13"><line stroke="#252E3C" stroke-width="1.25"/></rule>
-<rule e="way" k="highway" v="tertiary_link|secondary_link|primary_link" zoom-min="12"><line stroke="#212A37" stroke-width="1.35"/></rule>
-<rule e="way" k="highway" v="tertiary" zoom-min="11"><line stroke="#212A37" stroke-width="1.55"/></rule>
-<rule e="way" k="highway" v="secondary" zoom-min="10"><line stroke="#212A37" stroke-width="1.75"/></rule>
-<rule e="way" k="highway" v="primary" zoom-min="9"><line stroke="#212A37" stroke-width="1.95"/></rule>
-<rule e="way" k="highway" v="trunk_link|motorway_link" zoom-min="11"><line stroke="#1F2835" stroke-width="1.45"/></rule>
-<rule e="way" k="highway" v="trunk" zoom-min="7"><line stroke="#1F2835" stroke-width="2.2"/></rule>
-<rule e="way" k="highway" v="motorway" zoom-min="6"><line stroke="#1F2835" stroke-width="2.45"/></rule>
-<rule e="way" k="highway" v="service|living_street" zoom-min="15"><line stroke="#38414E" stroke-width="0.65"/></rule>
-<rule e="way" k="highway" v="unclassified|residential|road" zoom-min="13"><line stroke="#38414E" stroke-width="1.0"/></rule>
-<rule e="way" k="highway" v="tertiary_link|secondary_link|primary_link" zoom-min="12"><line stroke="#435062" stroke-width="1.1"/></rule>
-<rule e="way" k="highway" v="tertiary" zoom-min="11"><line stroke="#435062" stroke-width="1.25"/></rule>
-<rule e="way" k="highway" v="secondary" zoom-min="10"><line stroke="#435062" stroke-width="1.42"/></rule>
-<rule e="way" k="highway" v="primary" zoom-min="9"><line stroke="#435062" stroke-width="1.58"/></rule>
-<rule e="way" k="highway" v="trunk_link|motorway_link" zoom-min="11"><line stroke="#665D4D" stroke-width="1.15"/></rule>
-<rule e="way" k="highway" v="trunk" zoom-min="7"><line stroke="#746855" stroke-width="1.8"/></rule>
-<rule e="way" k="highway" v="motorway" zoom-min="6"><line stroke="#746855" stroke-width="2.0"/></rule>
+<rule e="way" k="highway" v="service|living_street" zoom-min="15"><line stroke="#18202B" stroke-width="1.1"/></rule>
+<rule e="way" k="highway" v="unclassified|residential|road" zoom-min="13"><line stroke="#18202B" stroke-width="1.55"/></rule>
+<rule e="way" k="highway" v="tertiary_link|secondary_link|primary_link" zoom-min="12"><line stroke="#141A24" stroke-width="1.7"/></rule>
+<rule e="way" k="highway" v="tertiary" zoom-min="11"><line stroke="#141A24" stroke-width="1.85"/></rule>
+<rule e="way" k="highway" v="secondary" zoom-min="10"><line stroke="#141A24" stroke-width="2.05"/></rule>
+<rule e="way" k="highway" v="primary" zoom-min="9"><line stroke="#141A24" stroke-width="2.3"/></rule>
+<rule e="way" k="highway" v="trunk_link|motorway_link" zoom-min="11"><line stroke="#141A24" stroke-width="1.75"/></rule>
+<rule e="way" k="highway" v="trunk" zoom-min="7"><line stroke="#141A24" stroke-width="2.55"/></rule>
+<rule e="way" k="highway" v="motorway" zoom-min="6"><line stroke="#141A24" stroke-width="2.8"/></rule>
+<rule e="way" k="highway" v="service|living_street" zoom-min="15"><line stroke="#4A5568" stroke-width="0.85"/></rule>
+<rule e="way" k="highway" v="unclassified|residential|road" zoom-min="13"><line stroke="#4A5568" stroke-width="1.25"/></rule>
+<rule e="way" k="highway" v="tertiary_link|secondary_link|primary_link" zoom-min="12"><line stroke="#59667E" stroke-width="1.35"/></rule>
+<rule e="way" k="highway" v="tertiary" zoom-min="11"><line stroke="#59667E" stroke-width="1.5"/></rule>
+<rule e="way" k="highway" v="secondary" zoom-min="10"><line stroke="#59667E" stroke-width="1.7"/></rule>
+<rule e="way" k="highway" v="primary" zoom-min="9"><line stroke="#59667E" stroke-width="1.9"/></rule>
+<rule e="way" k="highway" v="trunk_link|motorway_link" zoom-min="11"><line stroke="#7A6C50" stroke-width="1.4"/></rule>
+<rule e="way" k="highway" v="trunk" zoom-min="7"><line stroke="#8C7C5C" stroke-width="2.1"/></rule>
+<rule e="way" k="highway" v="motorway" zoom-min="6"><line stroke="#8C7C5C" stroke-width="2.3"/></rule>
 </rule>
 </rule>
 <rule e="way" k="area" v="~|no|false">
-<rule e="way" k="highway" v="residential|unclassified|road|living_street|service" zoom-min="16"><pathText k="name" font-size="12" fill="#9CA5B3" stroke="#1F2835" stroke-width="3" priority="-6"/></rule>
-<rule e="way" k="highway" v="tertiary|secondary|primary|tertiary_link|secondary_link|primary_link" zoom-min="14"><pathText k="name" font-size="13" fill="#9CA5B3" stroke="#1F2835" stroke-width="3" priority="-4"/></rule>
-<rule e="way" k="highway" v="trunk|motorway" zoom-min="13"><pathText k="name" font-size="13" font-style="bold" fill="#F3D19C" stroke="#1F2835" stroke-width="3" priority="-2"/></rule>
+<rule e="way" k="highway" v="residential|unclassified|road|living_street|service" zoom-min="16"><pathText k="name" font-size="13" font-style="bold" fill="#C6CCD6" stroke="#141A24" stroke-width="4" priority="-6"/></rule>
+<rule e="way" k="highway" v="tertiary|secondary|primary|tertiary_link|secondary_link|primary_link" zoom-min="14"><pathText k="name" font-size="15" font-style="bold" fill="#C6CCD6" stroke="#141A24" stroke-width="4" priority="-4"/></rule>
+<rule e="way" k="highway" v="trunk|motorway" zoom-min="13"><pathText k="name" font-size="15" font-style="bold" fill="#F3D19C" stroke="#1F2835" stroke-width="4" priority="-2"/></rule>
 <rule e="way" k="highway" v="trunk|motorway" zoom-min="10" zoom-max="12"><pathText k="ref" font-size="12" font-style="bold" fill="#F3D19C" stroke="#1F2835" stroke-width="3" priority="-3"/></rule>
 </rule>
 <rule e="node" k="natural|place" v="bay|sea|ocean|island" zoom-min="11"><caption k="name" font-size="13" font-style="italic" fill="#515C6D" stroke="#1F2835" stroke-width="2" priority="5"/></rule>
