@@ -406,9 +406,13 @@ open class MainActivity : Activity() {
             Crash.announce(this)
             if (setup == null && Setup.shouldShow(this)) showSetup()
         }
-        if (dashMode && !splitTried) {
-            splitTried = true
-            handler.postDelayed({ launchSplitApp() }, 600)
+        if (dashMode) {
+            val wanted = pendingSplit
+            pendingSplit = null
+            if (wanted != null || !splitTried) {
+                splitTried = true
+                handler.postDelayed({ launchSplitApp(wanted) }, 600)
+            }
         }
     }
 
@@ -871,10 +875,27 @@ open class MainActivity : Activity() {
         ?: (if (Projection.connected) Apps.findZlink(this) else null)
         ?: Apps.findMaps(this) ?: Apps.findZlink(this)
 
-    private fun launchSplitApp() {
-        val pkg = splitTarget() ?: run { Toast.makeText(this, "No maps app installed", Toast.LENGTH_SHORT).show(); return }
-        val i = packageManager.getLaunchIntentForPackage(pkg) ?: return
-        i.addFlags(Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT or Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
+    /** Open [i] beside the compact dashboard (split screen). From the full launcher this starts the dashboard first,
+     *  which then opens [i] next to itself; if the unit refuses split screen, [i] simply opens full screen. */
+    fun splitWith(i: Intent) {
+        if (dashMode) { launchSplitApp(i); return }
+        pendingSplit = i
+        try {
+            startActivity(Intent(this, DashActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (e: Exception) {
+            pendingSplit = null
+            Diag.log("split: ${e.message}")
+            try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e2: Exception) { Diag.log("split fallback: ${e2.message}") }
+        }
+    }
+
+    private fun launchSplitApp(wanted: Intent? = null) {
+        val pkg = wanted?.`package` ?: wanted?.component?.packageName ?: splitTarget()
+            ?: run { Toast.makeText(this, "No maps app installed", Toast.LENGTH_SHORT).show(); return }
+        val i = wanted ?: packageManager.getLaunchIntentForPackage(pkg) ?: return
+        // A chosen app (HERE, a route link) moves its running copy beside us, so guidance already started isn't lost.
+        i.addFlags(Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT or Intent.FLAG_ACTIVITY_NEW_TASK or
+            (if (wanted == null) Intent.FLAG_ACTIVITY_MULTIPLE_TASK else 0))
         try { startActivity(i) } catch (e: Exception) { Diag.log("split launch: ${e.message}") }
         handler.postDelayed({
             val ok = isInMultiWindowMode
@@ -1055,6 +1076,10 @@ open class MainActivity : Activity() {
     fun openNav() {
         if (!dashMode && (Guide.active || Prefs.navApp == "builtin")) { showNav(); return }
         val pkg = NavHub.pkg.takeIf { NavHub.active && it.isNotEmpty() && it != Guide.PKG } ?: Apps.findMaps(this) ?: Apps.findZlink(this)
+        if (pkg != null && Prefs.mapsSplit) {
+            val i = packageManager.getLaunchIntentForPackage(pkg)
+            if (i != null) { splitWith(i); return }
+        }
         if (pkg == null || !Apps.launch(this, pkg)) Toast.makeText(this, "No maps app installed", Toast.LENGTH_SHORT).show()
     }
 
@@ -1097,6 +1122,8 @@ open class MainActivity : Activity() {
     }
 
     companion object {
+        /** What the split-screen dashboard should open beside itself next time it shows (see [splitWith]). */
+        @JvmStatic var pendingSplit: Intent? = null
         const val REQ_LOGO = 11
         const val REQ_BG = 12
         const val REQ_BIND = 13

@@ -96,6 +96,8 @@ object Prefs {
     var speedCams: Boolean get() = gb("speedCams", true); set(v) = sb("speedCams", v)
     var mapTilt: Boolean get() = gb("mapTilt", true); set(v) = sb("mapTilt", v)
     /** While navigating, show the car picture instead of Google Maps' blue arrow. */
+    /** Open the maps app (HERE / Google / Waze) beside the dashboard instead of full screen. */
+    var mapsSplit: Boolean get() = gb("mapsSplit", true); set(v) = sb("mapsSplit", v)
     var navCar: Boolean get() = gb("navCar", false); set(v) = sb("navCar", v)
     var mapZoom: Int
         get() = p.getInt("mapZoom", 16)

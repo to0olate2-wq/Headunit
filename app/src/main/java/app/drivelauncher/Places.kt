@@ -1,5 +1,6 @@
 package app.drivelauncher
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.text.InputType
@@ -104,7 +105,12 @@ object Places {
     private fun start(a: MainActivity, uri: String, pkg: String?): Boolean = try {
         val i = Intent(Intent.ACTION_VIEW, Uri.parse(uri)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (pkg != null) i.setPackage(pkg)
-        a.startActivity(i); true
+        if (Prefs.mapsSplit && pkg != null) {
+            // Beside the dashboard, so speed and music stay on screen. Check first: a split launch can't report "no app".
+            if (a.packageManager.queryIntentActivities(i, 0).isEmpty()) throw ActivityNotFoundException(uri)
+            a.splitWith(i)
+        } else a.startActivity(i)
+        true
     } catch (e: Exception) { Diag.log("places: ${e.message}"); false }
 
     /** Start navigation to a saved place, or search nearby for "fuel", "coffee"… */

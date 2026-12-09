@@ -150,6 +150,8 @@ class SourcesPage(private val a: MainActivity, portrait: Boolean, private val w:
         row("Speed camera alerts (fixed cameras, works offline)", segmented(listOf("Off", "On"), { if (Prefs.speedCams) 1 else 0 }) { i -> Prefs.speedCams = i == 1 })
         row("Navigation (Map card, Maps button, your places)", segmented(listOf("Built-in map", "Google Maps", "HERE WeGo"),
             { when (Prefs.navApp) { "builtin" -> 0; "here" -> 2; else -> 1 } }) { i -> Prefs.navApp = when (i) { 0 -> "builtin"; 2 -> "here"; else -> "maps" } })
+        row("Open the maps app (HERE / Google) beside the dashboard, so speed and music stay on screen",
+            segmented(listOf("Full screen", "Split screen"), { if (Prefs.mapsSplit) 1 else 0 }) { i -> Prefs.mapsSplit = i == 1 })
         row("Camera data: \u00a9 OpenStreetMap contributors (ODbL), UAE fixed cameras via speedcams.world. Volunteer data: new and mobile cameras can be missing, removed ones can be listed.")
         row("Units", segmented(listOf("Metric", "Imperial"), { if (Prefs.imperial) 1 else 0 }) { i -> Prefs.imperial = i == 1; a.rebuild() })
         row("Full screen (hide system bars)", segmented(listOf("Off", "On"), { if (Prefs.fullscreen) 1 else 0 }) { i -> Prefs.fullscreen = i == 1; a.applyFullscreen() })
