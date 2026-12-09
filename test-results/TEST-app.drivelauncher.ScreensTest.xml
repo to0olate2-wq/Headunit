@@ -1,0 +1,252 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="app.drivelauncher.ScreensTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-09T16:16:05" hostname="runnervm5g69j" time="92.689">
+  <properties/>
+  <testcase name="small_1024x600" classname="app.drivelauncher.ScreensTest" time="23.994"/>
+  <testcase name="ts10s_1280x720" classname="app.drivelauncher.ScreensTest" time="35.348"/>
+  <testcase name="portrait_768x1024" classname="app.drivelauncher.ScreensTest" time="33.347"/>
+  <system-out><![CDATA[CAMTEST notice=Speed camera ahead shown=true dist=500 box=1 fresh=true kmh=92.0
+16:15:06  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:06  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:06  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:06  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:06  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:07  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:07  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:07  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:07  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:07  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:07  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:08  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:08  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:08  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:08  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:08  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:15:08  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:09  layout 1280x720 scale 1.00 landscape, 1 home pages
+16:15:09  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:09  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:09  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:09  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:10  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:10  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:10  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:11  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:11  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:11  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:11  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:12  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:12  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:13  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:13  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:13  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:13  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:14  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:14  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:14  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:14  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:15  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:15  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:15  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:15  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:16  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:16  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:16  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:16  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:17  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:17  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:17  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:17  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:18  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:18  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:20  offline maps: gcc-states.map
+16:15:20  launcher started, robolectric robolectric Android 14
+16:15:21  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:15:23  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:15:28  nav: stopped
+16:15:30  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:15:34  nav: stopped
+16:15:34  launcher started, robolectric robolectric Android 14
+16:15:34  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:15:35  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:15:49  nav: stopped
+16:15:49  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:16:03  nav: stopped
+16:16:05  launcher started, robolectric robolectric Android 14
+16:16:05  layout 1024x600 scale 0.80 landscape, 3 home pages
+16:16:06  layout 1024x600 scale 0.80 landscape, 3 home pages
+16:16:15  nav: stopped
+16:16:15  layout 1024x600 scale 0.80 landscape, 1 home pages
+16:16:15  break reminder after 125 min
+16:16:15  layout 1024x600 scale 0.80 landscape, 3 home pages
+16:16:18  layout 1024x600 scale 0.80 landscape, 3 home pages
+16:16:20  layout 1024x600 scale 0.80 landscape, 3 home pages
+16:16:22  layout 1024x600 scale 0.80 landscape, 3 home pages
+16:16:24  layout 1024x600 scale 0.80 landscape, 2 home pages
+16:16:27  speed cameras loaded: 1134
+16:16:27  speed camera ahead 500 m limit 100
+16:16:29  layout 1024x600 scale 0.80 landscape, 2 home pages
+CAMTEST notice=Speed camera ahead shown=true dist=500 box=1 fresh=true kmh=92.0
+16:15:10  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:11  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:11  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:11  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:11  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:12  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:12  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:13  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:13  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:13  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:13  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:14  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:14  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:14  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:14  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:15  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:15  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:15  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:15  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:16  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:16  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:16  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:16  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:17  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:17  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:17  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:17  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:18  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:18  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:20  offline maps: gcc-states.map
+16:15:20  launcher started, robolectric robolectric Android 14
+16:15:21  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:15:23  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:15:28  nav: stopped
+16:15:30  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:15:34  nav: stopped
+16:15:34  launcher started, robolectric robolectric Android 14
+16:15:34  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:15:35  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:15:49  nav: stopped
+16:15:49  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:16:03  nav: stopped
+16:16:05  launcher started, robolectric robolectric Android 14
+16:16:05  layout 1024x600 scale 0.80 landscape, 3 home pages
+16:16:06  layout 1024x600 scale 0.80 landscape, 3 home pages
+16:16:15  nav: stopped
+16:16:15  layout 1024x600 scale 0.80 landscape, 1 home pages
+16:16:15  break reminder after 125 min
+16:16:15  layout 1024x600 scale 0.80 landscape, 3 home pages
+16:16:18  layout 1024x600 scale 0.80 landscape, 3 home pages
+16:16:20  layout 1024x600 scale 0.80 landscape, 3 home pages
+16:16:22  layout 1024x600 scale 0.80 landscape, 3 home pages
+16:16:24  layout 1024x600 scale 0.80 landscape, 2 home pages
+16:16:27  speed cameras loaded: 1134
+16:16:27  speed camera ahead 500 m limit 100
+16:16:29  layout 1024x600 scale 0.80 landscape, 2 home pages
+16:16:29  launcher started, robolectric robolectric Android 14
+16:16:29  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:16:30  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:16:39  nav: stopped
+16:16:43  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:16:47  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:16:47  layout 1280x720 scale 1.00 landscape, 1 home pages
+16:16:47  break reminder after 125 min
+16:16:47  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:16:48  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:16:48  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:16:48  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:16:52  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:16:52  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:16:54  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:16:54  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:16:54  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:16:57  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:16:57  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:16:57  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:16:59  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:17:02  speed camera ahead 500 m limit 100
+16:17:02  nav: stopped
+16:17:04  layout 1280x720 scale 1.00 landscape, 2 home pages
+CAMTEST notice=Speed camera ahead shown=true dist=500 box=1 fresh=true kmh=92.0
+16:15:17  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:17  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:17  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:18  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:18  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:15:20  offline maps: gcc-states.map
+16:15:20  launcher started, robolectric robolectric Android 14
+16:15:21  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:15:23  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:15:28  nav: stopped
+16:15:30  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:15:34  nav: stopped
+16:15:34  launcher started, robolectric robolectric Android 14
+16:15:34  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:15:35  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:15:49  nav: stopped
+16:15:49  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:16:03  nav: stopped
+16:16:05  launcher started, robolectric robolectric Android 14
+16:16:05  layout 1024x600 scale 0.80 landscape, 3 home pages
+16:16:06  layout 1024x600 scale 0.80 landscape, 3 home pages
+16:16:15  nav: stopped
+16:16:15  layout 1024x600 scale 0.80 landscape, 1 home pages
+16:16:15  break reminder after 125 min
+16:16:15  layout 1024x600 scale 0.80 landscape, 3 home pages
+16:16:18  layout 1024x600 scale 0.80 landscape, 3 home pages
+16:16:20  layout 1024x600 scale 0.80 landscape, 3 home pages
+16:16:22  layout 1024x600 scale 0.80 landscape, 3 home pages
+16:16:24  layout 1024x600 scale 0.80 landscape, 2 home pages
+16:16:27  speed cameras loaded: 1134
+16:16:27  speed camera ahead 500 m limit 100
+16:16:29  layout 1024x600 scale 0.80 landscape, 2 home pages
+16:16:29  launcher started, robolectric robolectric Android 14
+16:16:29  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:16:30  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:16:39  nav: stopped
+16:16:43  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:16:47  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:16:47  layout 1280x720 scale 1.00 landscape, 1 home pages
+16:16:47  break reminder after 125 min
+16:16:47  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:16:48  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:16:48  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:16:48  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:16:52  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:16:52  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:16:54  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:16:54  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:16:54  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:16:57  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:16:57  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:16:57  layout 1280x720 scale 1.00 landscape, 3 home pages
+16:16:59  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:17:02  speed camera ahead 500 m limit 100
+16:17:02  nav: stopped
+16:17:04  layout 1280x720 scale 1.00 landscape, 2 home pages
+16:17:04  launcher started, robolectric robolectric Android 14
+16:17:05  layout 768x1024 scale 0.80 portrait, 3 home pages
+16:17:05  layout 768x1024 scale 0.80 portrait, 3 home pages
+16:17:14  nav: stopped
+16:17:18  layout 768x1024 scale 0.80 portrait, 3 home pages
+16:17:21  layout 768x1024 scale 0.80 portrait, 3 home pages
+16:17:21  layout 768x1024 scale 0.80 portrait, 1 home pages
+16:17:21  break reminder after 125 min
+16:17:21  layout 768x1024 scale 0.80 portrait, 3 home pages
+16:17:22  layout 768x1024 scale 0.80 portrait, 3 home pages
+16:17:22  layout 768x1024 scale 0.80 portrait, 3 home pages
+16:17:22  layout 768x1024 scale 0.80 portrait, 3 home pages
+16:17:25  layout 768x1024 scale 0.80 portrait, 3 home pages
+16:17:26  layout 768x1024 scale 0.80 portrait, 3 home pages
+16:17:28  layout 768x1024 scale 0.80 portrait, 3 home pages
+16:17:28  layout 768x1024 scale 0.80 portrait, 3 home pages
+16:17:28  layout 768x1024 scale 0.80 portrait, 3 home pages
+16:17:30  layout 768x1024 scale 0.80 portrait, 3 home pages
+16:17:30  layout 768x1024 scale 0.80 portrait, 3 home pages
+16:17:30  layout 768x1024 scale 0.80 portrait, 3 home pages
+16:17:32  layout 768x1024 scale 0.80 portrait, 2 home pages
+16:17:35  speed camera ahead 500 m limit 100
+16:17:36  nav: stopped
+16:17:38  layout 768x1024 scale 0.80 portrait, 2 home pages
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

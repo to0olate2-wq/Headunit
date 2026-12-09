@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="app.drivelauncher.HereWeGoTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-09T16:15:18" hostname="runnervm5g69j" time="0.035">
+  <properties/>
+  <testcase name="linksForHereWeGo" classname="app.drivelauncher.HereWeGoTest" time="0.035"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

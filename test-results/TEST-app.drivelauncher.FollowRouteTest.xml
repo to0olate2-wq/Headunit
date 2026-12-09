@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="app.drivelauncher.FollowRouteTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-09T16:15:18" hostname="runnervm5g69j" time="0.128">
+  <properties/>
+  <testcase name="pressOnTheMapGivesThePlaceUnderTheFinger" classname="app.drivelauncher.FollowRouteTest" time="0.07"/>
+  <testcase name="carMovesAlongTheRouteBetweenFixes" classname="app.drivelauncher.FollowRouteTest" time="0.058"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

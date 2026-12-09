@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="app.drivelauncher.SplitMapsTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-09T16:17:38" hostname="runnervm5g69j" time="2.565">
+  <properties/>
+  <testcase name="savedPlaceRouteGoesBesideTheDashboardToo" classname="app.drivelauncher.SplitMapsTest" time="1.835"/>
+  <testcase name="mapsButtonOpensHereBesideTheDashboard" classname="app.drivelauncher.SplitMapsTest" time="0.345"/>
+  <testcase name="fullScreenChoiceOpensHereDirectly" classname="app.drivelauncher.SplitMapsTest" time="0.384"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

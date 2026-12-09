@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="app.drivelauncher.OfflineMapShotsTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-09T16:15:20" hostname="runnervm5g69j" time="43.06">
+  <properties/>
+  <testcase name="offlineRoutes" classname="app.drivelauncher.OfflineMapShotsTest" time="13.921"/>
+  <testcase name="ts10s_1280x720" classname="app.drivelauncher.OfflineMapShotsTest" time="29.139"/>
+  <system-out><![CDATA[route town: 23.4 km (straight 19.3), 21 min, 7 instructions, 492 points, 2448 ms
+  Start the route
+  Turn left onto Financial Center Street
+  Continue on Sheikh Zayed Road
+  Turn slight left onto King Salman bin Abdulaziz Al Saud Street
+  Turn sharp left onto Al Gharbi Street
+  Turn right
+  You have arrived
+offline shots: pending tiles 0 drawn=37 z=17 mode=0 rotate=true tilt=45.0 offline=true tiles=85662..85667,56048..56054 ts=373.17596 shown=true size=1248x596
+route long: 145.2 km (straight 123.8), 110 min, 16 instructions, 1218 points, 1326 ms
+  Start the route
+  Turn left onto Financial Center Street
+  Continue on Sheikh Maktoum Bin Rashid Street
+  Continue on Sheikh Zayed Bin Sultan Street
+  Continue on Sheikh Zayed Bridge
+  Continue on Sheikh Zayed Bin Sultan Street
+  Turn left onto Shakhbout Bin Sultan Street
+  Turn right onto Al Khaleej Al Arabi Street
+  Turn right onto Al Falah Street
+  Turn sharp left onto Khalifa Bin Shakhbout Street
+  Turn right onto Shabib Bin Saeed Al Muhairi Street
+  Turn right onto Medina Street
+offline shots: pending tiles 0 drawn=37 z=17 mode=0 rotate=true tilt=45.0 offline=true tiles=85662..85667,56048..56054 ts=373.1646 shown=true size=1248x596
+offline shots: pending tiles 0 drawn=38 z=15 mode=0 rotate=true tilt=45.0 offline=true tiles=21412..21418,14008..14013 ts=384.0 shown=true size=1248x596
+offline shots: pending tiles 0 drawn=61 z=17 mode=0 rotate=true tilt=45.0 offline=true tiles=85655..85663,56045..56052 ts=280.0238 shown=true size=1248x596
+offline shots: pending tiles 0 drawn=37 z=19 mode=0 rotate=true tilt=45.0 offline=true tiles=342628..342634,224199..224205 ts=384.0 shown=true size=1248x596
+offline shots: pending tiles 0 drawn=38 z=15 mode=0 rotate=true tilt=45.0 offline=true tiles=21412..21418,14008..14013 ts=384.0 shown=true size=1248x596
+offline shots: pending tiles 0 drawn=61 z=17 mode=0 rotate=true tilt=45.0 offline=true tiles=85655..85663,56045..56052 ts=280.0238 shown=true size=1248x596
+offline shots: pending tiles 0 drawn=37 z=19 mode=0 rotate=true tilt=45.0 offline=true tiles=342628..342634,224199..224205 ts=384.0 shown=true size=1248x596
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="app.drivelauncher.CareTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-09T16:14:53" hostname="runnervm5g69j" time="2.782">
+  <properties/>
+  <testcase name="restoreRefusesOtherFiles" classname="app.drivelauncher.CareTest" time="2.491"/>
+  <testcase name="updateAnswer" classname="app.drivelauncher.CareTest" time="0.061"/>
+  <testcase name="updateListPicksTheNewestBuildEvenAPreRelease" classname="app.drivelauncher.CareTest" time="0.064"/>
+  <testcase name="backupRoundTrip" classname="app.drivelauncher.CareTest" time="0.07"/>
+  <testcase name="restoreStaysInsideTheAppFolder" classname="app.drivelauncher.CareTest" time="0.033"/>
+  <testcase name="crashReportAndLoopGuard" classname="app.drivelauncher.CareTest" time="0.033"/>
+  <testcase name="breakWords" classname="app.drivelauncher.CareTest" time="0.029"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

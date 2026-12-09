@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="app.drivelauncher.NavTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-09T16:15:20" hostname="runnervm5g69j" time="0.221">
+  <properties/>
+  <testcase name="followsTheRoute" classname="app.drivelauncher.NavTest" time="0.034"/>
+  <testcase name="offlineRouteNeverHopsToTheOtherCarriageway" classname="app.drivelauncher.NavTest" time="0.031"/>
+  <testcase name="osrmAnswer" classname="app.drivelauncher.NavTest" time="0.021"/>
+  <testcase name="photon" classname="app.drivelauncher.NavTest" time="0.023"/>
+  <testcase name="words" classname="app.drivelauncher.NavTest" time="0.023"/>
+  <testcase name="polyline" classname="app.drivelauncher.NavTest" time="0.016"/>
+  <testcase name="roughOfflineRoute" classname="app.drivelauncher.NavTest" time="0.02"/>
+  <testcase name="mapList" classname="app.drivelauncher.NavTest" time="0.023"/>
+  <testcase name="zlinkProjection" classname="app.drivelauncher.NavTest" time="0.027"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

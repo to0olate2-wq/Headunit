@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="app.drivelauncher.LanesTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-09T16:15:18" hostname="runnervm5g69j" time="1.967">
+  <properties/>
+  <testcase name="parseLanes" classname="app.drivelauncher.LanesTest" time="0.023"/>
+  <testcase name="lanesFromTheOfflineFile" classname="app.drivelauncher.LanesTest" time="1.9"/>
+  <testcase name="lanesToTake" classname="app.drivelauncher.LanesTest" time="0.043"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

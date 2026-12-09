@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="app.drivelauncher.RadioTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-09T16:16:04" hostname="runnervm5g69j" time="0.089">
+  <properties/>
+  <testcase name="freqText" classname="app.drivelauncher.RadioTest" time="0.031"/>
+  <testcase name="presets" classname="app.drivelauncher.RadioTest" time="0.028"/>
+  <testcase name="grid" classname="app.drivelauncher.RadioTest" time="0.016"/>
+  <testcase name="mcuUnits" classname="app.drivelauncher.RadioTest" time="0.014"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
