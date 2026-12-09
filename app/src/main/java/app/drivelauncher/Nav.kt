@@ -387,6 +387,8 @@ object Guide {
         private set
     /** Metres done along the route. */
     var done = 0.0
+    /** When [done] was last worked out from a GPS fix (uptime ms): the map moves the car on from there. */
+    @Volatile var doneAt = 0L
         private set
     /** Index of the next instruction. */
     var next = 0
@@ -464,6 +466,7 @@ object Guide {
         seg = best
         offBy = bestD
         done = r.cum[best] + (r.cum[best + 1] - r.cum[best]) * bestT
+        doneAt = android.os.SystemClock.uptimeMillis()
         // the car on the road line, and the road direction a little ahead: the map is turned by this while guiding
         val sp = r.points[best]; val sq = r.points[best + 1]
         snapLat = sp[0] + (sq[0] - sp[0]) * bestT; snapLon = sp[1] + (sq[1] - sp[1]) * bestT

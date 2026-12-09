@@ -429,9 +429,13 @@ class NavPage(private val a: MainActivity, private val portrait: Boolean) {
                 camBearing = ((camBearing + d.coerceIn(-step.toDouble(), step.toDouble()) + 360.0) % 360.0).toFloat()
             }
             camAt = now
-            map.setPosition(Guide.snapLat, Guide.snapLon, camBearing)
+            // the map moves the car along the route itself every frame (smooth at any speed, like Google Maps)
+            val r = Guide.route
+            if (r != null && Motion.on) map.followRoute(r.points, r.cum, Guide.done, Gps.speedKmh / 3.6f, Guide.doneAt)
+            else map.setPosition(Guide.snapLat, Guide.snapLon, camBearing)
         } else {
             camBearing = Float.NaN
+            map.stopFollow()
             if (!Gps.lat.isNaN()) map.setPosition(Gps.lat, Gps.lon, Gps.bearing)
         }
         if (!driving) {

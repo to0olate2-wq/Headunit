@@ -163,13 +163,92 @@ class TileMapView(ctx: Context) : View(ctx) {
     private var tAt = 0L
     private var frameAt = 0L
     private var looping = false
+    // ---- following a route (guidance): the car moves along the route line every frame
+    private var fPts: List<DoubleArray>? = null
+    private var fCum: DoubleArray? = null
+    private var fDone = 0.0          // metres along the route at the last fix
+    private var fSpeed = 0f          // m/s at the last fix
+    private var fFixAt = 0L          // uptime of the last fix
+    private var shownDone = Double.NaN
+
+    /**
+     * Guidance: put the car [done] metres along the route (fix at [fixAt]) and keep moving it along the
+     * route at [speedMps] between fixes, with the road ahead up. Smooth at any speed: no jumps from fix to
+     * fix, no cutting corners, and it never slides backwards for small GPS errors.
+     */
+    fun followRoute(pts: List<DoubleArray>, cum: DoubleArray, done: Double, speedMps: Float, fixAt: Long) {
+        if (pts.size < 2 || cum.size != pts.size) return
+        if (pts !== fPts) { fPts = pts; fCum = cum; shownDone = Double.NaN }
+        if (fixAt == fFixAt && !shownDone.isNaN()) { kick(); return }
+        fDone = done; fSpeed = if (speedMps in 0.5f..70f) speedMps else 0f; fFixAt = fixAt
+        val now = SystemClock.uptimeMillis()
+        tAt = now
+        if (!Motion.on || !isShown || shownDone.isNaN() || kotlin.math.abs(done - shownDone) > 250.0) {
+            shownDone = done
+            placeOnRoute(shownDone, snapBearing = true)
+            invalidate()
+        }
+        frameAt = now
+        kick()
+    }
+
+    fun stopFollow() { fPts = null; fCum = null; shownDone = Double.NaN }
+
+    /** Point [d] metres along the followed route. */
+    private fun along(d: Double, out: DoubleArray) {
+        val p = fPts ?: return; val cum = fCum ?: return
+        val x = d.coerceIn(0.0, cum.last())
+        var lo = 0; var hi = cum.size - 1
+        while (hi - lo > 1) { val m = (lo + hi) ushr 1; if (cum[m] <= x) lo = m else hi = m }
+        val seg = cum[hi] - cum[lo]
+        val t = if (seg > 0) (x - cum[lo]) / seg else 0.0
+        out[0] = p[lo][0] + (p[hi][0] - p[lo][0]) * t
+        out[1] = p[lo][1] + (p[hi][1] - p[lo][1]) * t
+    }
+    private val aP = DoubleArray(2); private val bP = DoubleArray(2)
+
+    /** Car at [d] metres along; the view turns towards the road 5 m behind to 35 m ahead (smooth through bends). */
+    private fun placeOnRoute(d: Double, snapBearing: Boolean, dt: Float = 0f) {
+        along(d, aP); lat = aP[0]; lon = aP[1]
+        along(d - 5.0, aP); along(d + 35.0, bP)
+        val dy = bP[0] - aP[0]; val dx = (bP[1] - aP[1]) * cos(Math.toRadians(aP[0]))
+        if (kotlin.math.abs(dx) + kotlin.math.abs(dy) < 1e-9) return
+        val want = ((Math.toDegrees(kotlin.math.atan2(dx, dy)) + 360.0) % 360.0).toFloat()
+        if (snapBearing) { bearing = want; return }
+        var diff = ((want - bearing + 540f) % 360f) - 180f
+        val kb = 1f - kotlin.math.exp(-dt / 0.45f)
+        diff = (diff * kb).coerceIn(-90f * dt, 90f * dt)
+        bearing = (bearing + diff + 360f) % 360f
+    }
+
+    private var lastFrameAt = 0L
+
     private val frame = object : Runnable {
         override fun run() {
             looping = false
-            if (!isAttachedToWindow || !isShown || tLat.isNaN()) return
+            if (!isAttachedToWindow || !isShown) return
+            if (fPts == null && tLat.isNaN()) return
+            if (fPts != null && shownDone.isNaN()) return
             val now = SystemClock.uptimeMillis()
+            // ~30 frames a second, in step with the screen refresh (no judder)
+            if (now - lastFrameAt < 28) { looping = true; postOnAnimation(this); return }
+            lastFrameAt = now
             val dt = ((now - frameAt) / 1000f).coerceIn(0.001f, 0.1f)
             frameAt = now
+            if (fPts != null && !shownDone.isNaN()) {
+                // where the car should be now: the fix moved on at its speed (at most 3 s ahead)
+                val age = ((now - fFixAt) / 1000.0).coerceIn(0.0, 3.0)
+                val target = fDone + fSpeed * age
+                val next = shownDone + fSpeed * dt
+                var d = next + (target - next) * (1.0 - kotlin.math.exp(-dt / 0.9))
+                if (d < shownDone && shownDone - d < 40.0) d = shownDone // never slide back for small errors
+                shownDone = d
+                placeOnRoute(shownDone, snapBearing = false, dt = dt)
+                invalidate()
+                val still = fSpeed < 0.5f && kotlin.math.abs(target - shownDone) < 0.3
+                if (!still || age < 1.0) kick()
+                return
+            }
             val age = ((now - tAt) / 1000f).coerceIn(0f, 1.2f)
             val m = (tSpeed * age).toDouble()
             val rad = Math.toRadians(tBr.toDouble())
@@ -190,12 +269,13 @@ class TileMapView(ctx: Context) : View(ctx) {
     private fun kick() {
         if (looping) return
         looping = true
-        postDelayed(frame, 33)
+        postOnAnimation(frame)
     }
     private fun abs(x: Double) = if (x < 0) -x else x
     private fun abs(x: Float) = if (x < 0) -x else x
 
     fun setPosition(la: Double, lo: Double, br: Float, speedMps: Float = Gps.speedKmh / 3.6f) {
+        if (fPts != null) stopFollow()
         val now = SystemClock.uptimeMillis()
         val jump = if (lat.isNaN() || la.isNaN()) 1e9 else {
             val dy = (la - lat) * 111320.0

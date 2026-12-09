@@ -278,6 +278,7 @@ object CarArt {
     private var app: android.content.Context? = null
     private var bodyKey = ""
     private var side: android.graphics.Bitmap? = null
+    private var rear: android.graphics.Bitmap? = null
     private var parked: android.graphics.Bitmap? = null
     private var wheel: android.graphics.Bitmap? = null
     private var photoKey = -1L
@@ -294,7 +295,7 @@ object CarArt {
     fun init(ctx: android.content.Context) { app = ctx.applicationContext }
 
     /** Forget loaded pictures (after the colour or photo changed). */
-    fun reset() { bodyKey = ""; side = null; parked = null; photoKey = -1L; photo = null; presetKey = ""; presetBmp = null }
+    fun reset() { bodyKey = ""; side = null; parked = null; rear = null; photoKey = -1L; photo = null; presetKey = ""; presetBmp = null }
 
     fun photoFile(ctx: android.content.Context) = java.io.File(ctx.filesDir, "car.png")
 
@@ -311,6 +312,8 @@ object CarArt {
         body = if (Prefs.carBody == "s3") SONATA else PREMIUM
         side = asset("$dir/side_$c.webp")
         parked = asset("$dir/parked_$c.webp")
+        // seen from behind: the car drives into the picture, along the road (only the Sonata has this view)
+        rear = if (Prefs.carBody == "s3") asset("car/s3/rear_$c.webp") else null
         wheel = asset("$dir/wheel.webp")
     }
 
@@ -348,7 +351,11 @@ object CarArt {
         val sd = side; val pk = parked; val w = wheel
         if (sd == null || pk == null || w == null) { VectorCar.draw(c, cx, bottom, maxW, maxH, wheelDeg, dashPhase, moving); return }
         if (mix < 1f) layer(c, cx, bottom, maxW, maxH, 1f - mix) { drawParked(c, pk, cx, bottom, maxW, maxH) }
-        if (mix > 0f) layer(c, cx, bottom, maxW, maxH, mix) { drawDriving(c, sd, w, cx, bottom, maxW, maxH, wheelDeg, dashPhase, moving) }
+        val rr = rear
+        if (mix > 0f) layer(c, cx, bottom, maxW, maxH, mix) {
+            if (rr != null) drawDrivingRear(c, rr, cx, bottom, maxW, maxH, dashPhase, moving)
+            else drawDriving(c, sd, w, cx, bottom, maxW, maxH, wheelDeg, dashPhase, moving)
+        }
     }
 
     private inline fun layer(c: Canvas, cx: Float, bottom: Float, maxW: Float, maxH: Float, a: Float, block: () -> Unit) {
@@ -356,6 +363,62 @@ object CarArt {
         val n = c.saveLayerAlpha(cx - maxW, bottom - maxH * 1.6f, cx + maxW, bottom + maxH * 0.5f, (a * 255).roundToInt())
         block()
         c.restoreToCount(n)
+    }
+
+    // ---- driving: seen from behind, on a road going into the distance (lane dashes come towards you)
+
+    private val roadPath = Path()
+
+    private fun drawDrivingRear(c: Canvas, b: android.graphics.Bitmap, cx: Float, bottom: Float, maxW: Float, maxH: Float,
+                                dashPhase: Float, moving: Boolean) {
+        val horizon = bottom - maxH * 1.15f        // where the road ends, above the car's roof
+        val nearW = maxW * 1.05f                    // road width at the bottom edge
+        val farW = maxW * 0.10f                     // road width at the horizon
+        fun yAt(u: Float) = horizon + (bottom - horizon) * u * u           // u: 0 far .. 1 near (perspective-like)
+        fun halfAt(y: Float) = (farW + (nearW - farW) * ((y - horizon) / (bottom - horizon))) / 2f
+        p.xfermode = null; p.pathEffect = null; p.shader = null
+        // road surface, fading out into the distance
+        roadPath.reset()
+        roadPath.moveTo(cx - farW / 2f, horizon); roadPath.lineTo(cx + farW / 2f, horizon)
+        roadPath.lineTo(cx + nearW / 2f, bottom); roadPath.lineTo(cx - nearW / 2f, bottom); roadPath.close()
+        val surface = if (night) 0xFF2A3342.toInt() else 0xFF9AA6B8.toInt()
+        p.style = Paint.Style.FILL
+        p.shader = LinearGradient(0f, horizon, 0f, bottom, withAlpha(surface, 0f), withAlpha(surface, if (night) 0.55f else 0.35f), Shader.TileMode.CLAMP)
+        c.drawPath(roadPath, p)
+        p.shader = null
+        // road edges
+        val edge = if (night) 0xFFFFFFFF.toInt() else 0xFF3C4A60.toInt()
+        p.style = Paint.Style.STROKE; p.strokeCap = Paint.Cap.ROUND
+        p.strokeWidth = max(1.5f, maxW * 0.006f)
+        p.shader = LinearGradient(0f, horizon, 0f, bottom, withAlpha(edge, 0f), withAlpha(edge, if (night) 0.55f else 0.45f), Shader.TileMode.CLAMP)
+        c.drawLine(cx - farW / 2f, horizon, cx - nearW / 2f, bottom, p)
+        c.drawLine(cx + farW / 2f, horizon, cx + nearW / 2f, bottom, p)
+        p.shader = null
+        // lane dashes (two lines: three lanes, the car in the middle one), coming towards you while moving
+        val n = 7
+        val shift = if (moving) 1f - dashPhase / 50f else 0f
+        val dashCol = if (night) 0xFFFFFFFF.toInt() else 0xFF2D3A50.toInt()
+        for (side in intArrayOf(-1, 1)) for (i in 0 until n) {
+            val u0 = ((i + shift) / n) % 1f
+            val u1 = (u0 + 0.45f / n).coerceAtMost(1f)
+            val y0 = yAt(u0); val y1 = yAt(u1)
+            val x0 = cx + side * halfAt(y0) / 3f; val x1 = cx + side * halfAt(y1) / 3f
+            p.strokeWidth = max(1f, maxW * 0.012f * (0.25f + u1))
+            p.color = withAlpha(dashCol, (if (night) 0.75f else 0.55f) * (0.15f + 0.85f * u1))
+            c.drawLine(x0, y0, x1, y1, p)
+        }
+        p.style = Paint.Style.FILL
+        // the car, from behind, on the middle lane
+        val ch = maxH * 0.92f
+        val cw = ch * b.width / b.height
+        val top = bottom - ch - maxH * 0.02f
+        shadow(c, cx, bottom - maxH * 0.03f, cw * 0.55f, ch * 0.05f, if (night) 0.85f else 0.45f)
+        rf.set(cx - cw / 2f, top, cx + cw / 2f, top + ch)
+        c.drawBitmap(b, null, rf, bp)
+        // tail lights glow (stronger at night)
+        val ty = top + ch * 0.62f
+        glow(c, cx - cw * 0.36f, ty, cw * 0.16f, 0xFFFF2B3A.toInt(), if (night) 0.50f else 0.22f)
+        glow(c, cx + cw * 0.36f, ty, cw * 0.16f, 0xFFFF2B3A.toInt(), if (night) 0.50f else 0.22f)
     }
 
     // ---- driving: side view
