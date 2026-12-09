@@ -231,7 +231,7 @@ class TileMapView(ctx: Context) : View(ctx) {
             if (fPts != null && shownDone.isNaN()) return
             val now = SystemClock.uptimeMillis()
             // ~30 frames a second, in step with the screen refresh (no judder)
-            if (now - lastFrameAt < 28) { looping = true; postOnAnimation(this); return }
+            if (now - lastFrameAt < 28) { looping = true; postOnAnimationDelayed(this, (28 - (now - lastFrameAt)).coerceAtLeast(1)); return }
             lastFrameAt = now
             val dt = ((now - frameAt) / 1000f).coerceIn(0.001f, 0.1f)
             frameAt = now
@@ -269,7 +269,8 @@ class TileMapView(ctx: Context) : View(ctx) {
     private fun kick() {
         if (looping) return
         looping = true
-        postOnAnimation(frame)
+        // always a little in the future (an immediate re-post could spin without time moving on)
+        postOnAnimationDelayed(frame, 1)
     }
     private fun abs(x: Double) = if (x < 0) -x else x
     private fun abs(x: Float) = if (x < 0) -x else x
