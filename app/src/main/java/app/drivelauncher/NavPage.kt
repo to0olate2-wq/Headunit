@@ -101,6 +101,8 @@ class NavPage(private val a: MainActivity, private val portrait: Boolean) {
         map.onUserZoom = { userZoomed() }
         map.zoom = 15
         map.onPanned = { recenter.showIf(true) }
+        // press and hold on the map: save that spot as your own place, or go there
+        map.onLongPress = { la, lo -> if (!Guide.active) placeAt(la, lo) }
         map.googleStyle = true
         view.addView(map, flp(MATCH, MATCH))
         fun ctl(b: IconBtn, desc: String, click: () -> Unit) {
@@ -225,12 +227,13 @@ class NavPage(private val a: MainActivity, private val portrait: Boolean) {
 
     private fun header(t: String) = list.addView(a.caption(t), lp(MATCH, S.i(30)).apply { topMargin = S.i(4) })
 
-    private fun row(ic: Ic, title: String, detail: String, click: () -> Unit) {
+    private fun row(ic: Ic, title: String, detail: String, hold: (() -> Unit)? = null, click: () -> Unit) {
         val r = a.hbox(12f)
         r.background = roundBg(C.CARD2, 12f)
         r.pad(12f, 8f)
         r.isClickable = true
         r.setOnClickListener { click() }
+        if (hold != null) r.setOnLongClickListener { hold(); true }
         r.addView(IconBtn(a, ic, 20f).apply { isClickable = false; circle = true; bgColor = C.CARD; fg = C.accent }, lp(S.i(40), S.i(40)))
         val col = a.vbox(2f)
         col.addView(a.label(16f, C.TEXT, F.semibold).apply { text = title }, lp(MATCH, WRAP))
@@ -251,9 +254,13 @@ class NavPage(private val a: MainActivity, private val portrait: Boolean) {
         header("Your places")
         for (p in Places.saved()) {
             if (!p.isSet) { row(Places.icon(p.icon), p.name, "Not set — tap to add") { Places.edit(a, p, null) }; continue }
-            row(Places.icon(p.icon), p.name, if (p.hasSpot) away(p.lat, p.lon) else p.query) {
+            row(Places.icon(p.icon), p.name, if (p.hasSpot) listOf(away(p.lat, p.lon), p.query).filter { it.isNotEmpty() }.joinToString(" · ") else p.query,
+                hold = { Places.edit(a, p, null) }) {
                 if (p.hasSpot) choose(Dest(p.name, p.query, p.lat, p.lon)) else runSearch(p.query, pickFirst = true, forPlace = p)
             }
+        }
+        row(Ic.PLUS, "Add a place", "Or press and hold on the map") {
+            Toast.makeText(a, "Press and hold the spot on the map", Toast.LENGTH_LONG).show()
         }
         val rec = Recents.list(Prefs.recents).take(5)
         if (rec.isNotEmpty()) {
@@ -277,6 +284,37 @@ class NavPage(private val a: MainActivity, private val portrait: Boolean) {
     }
 
     fun searchFor(q: String) { search.setText(q); runSearch(q) }
+
+    /** A spot chosen on the map: name it and save it (found by search without internet), or go there now. */
+    private fun placeAt(la: Double, lo: Double) {
+        map.mark = doubleArrayOf(la, lo)
+        val box = android.widget.LinearLayout(a).apply { orientation = android.widget.LinearLayout.VERTICAL; setPadding(48, 24, 48, 0) }
+        val name = android.widget.EditText(a).apply {
+            hint = "Name (for example: Mediclinic Al Jowhara)"
+            setSingleLine(true)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS
+        }
+        box.addView(name)
+        box.addView(TextView(a).apply {
+            text = "%.5f, %.5f".format(java.util.Locale.US, la, lo) + (away(la, lo).let { if (it.isEmpty()) "" else " · $it" })
+            setPadding(0, 16, 0, 0)
+        })
+        a.dialog().setTitle("This spot").setView(box)
+            .setPositiveButton("Save place") { _, _ ->
+                val n = name.text.toString().trim().ifEmpty { "My place" }
+                Places.addSpot(n, la, lo)
+                Toast.makeText(a, "Saved: $n. Search for it any time, also without internet.", Toast.LENGTH_LONG).show()
+                map.mark = null
+                showPlaces()
+            }
+            .setNeutralButton("Go there") { _, _ ->
+                val n = name.text.toString().trim().ifEmpty { "Dropped pin" }
+                choose(Dest(n, "%.5f, %.5f".format(java.util.Locale.US, la, lo), la, lo))
+            }
+            .setNegativeButton("Cancel") { _, _ -> map.mark = null }
+            .setOnCancelListener { map.mark = null }
+            .show()
+    }
 
     /** Saved places with a known spot: searchable without internet. */
     private fun savedSpots(): List<Dest> =
@@ -325,6 +363,12 @@ class NavPage(private val a: MainActivity, private val portrait: Boolean) {
                         choose(h)
                     }
                     else -> {
+                        // your own places first (they may not be on any map)
+                        val mine = OfflineSearch.search(text, savedSpots(), emptyList(), Gps.lat, Gps.lon)
+                        if (mine.isNotEmpty()) {
+                            header("Your places")
+                            for (h in mine) row(Ic.STAR, h.name, listOf(away(h.lat, h.lon), h.detail).filter { it.isNotEmpty() }.joinToString(" · ")) { choose(h) }
+                        }
                         header("Results")
                         for (h in hits) row(Ic.PIN, h.name, listOf(away(h.lat, h.lon), h.detail).filter { it.isNotEmpty() }.joinToString(" · ")) { choose(h) }
                         row(Ic.BACK, "Back to your places", "") { showPlaces() }

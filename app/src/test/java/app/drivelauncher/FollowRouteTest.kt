@@ -24,6 +24,27 @@ class FollowRouteTest {
     private val wasAllowed = Motion.allowed
     @After fun tearDown() { Motion.allowed = wasAllowed }
 
+    @Test fun pressOnTheMapGivesThePlaceUnderTheFinger() {
+        Prefs.init(RuntimeEnvironment.getApplication())
+        Motion.allowed = false
+        val act = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val map = TileMapView(act)
+        map.measure(android.view.View.MeasureSpec.makeMeasureSpec(1000, android.view.View.MeasureSpec.EXACTLY),
+            android.view.View.MeasureSpec.makeMeasureSpec(600, android.view.View.MeasureSpec.EXACTLY))
+        map.layout(0, 0, 1000, 600)
+        map.mode = 0; map.headingUp = true; map.tilt = 45f; map.carAt = 0.75f; map.zoom = 16
+        map.setPosition(25.2, 55.3, 30f)
+        map.draw(android.graphics.Canvas(android.graphics.Bitmap.createBitmap(1000, 600, android.graphics.Bitmap.Config.ARGB_8888)))
+        // the car's own spot
+        val car = map.screenToLatLon(500f, 450f)!!
+        assertEquals(25.2, car[0], 1e-5); assertEquals(55.3, car[1], 1e-5)
+        // straight up the screen = ahead of the car, in its direction (30 degrees)
+        val ahead = map.screenToLatLon(500f, 200f)!!
+        val br = Geo.bearing(25.2, 55.3, ahead[0], ahead[1])
+        assertEquals(30.0, br, 1.0)
+        assertTrue(Geo.dist(25.2, 55.3, ahead[0], ahead[1]) > 50.0)
+    }
+
     @Test fun carMovesAlongTheRouteBetweenFixes() {
         Prefs.init(RuntimeEnvironment.getApplication())
         Motion.allowed = true

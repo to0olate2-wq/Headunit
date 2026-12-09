@@ -70,6 +70,13 @@ object Places {
         save(list)
     }
 
+    /** Add a spot on the map as a saved place (shown in Your places, found by search without internet). */
+    fun addSpot(name: String, lat: Double, lon: Double, note: String = "") {
+        val list = saved()
+        list.add(Place(name.trim().ifEmpty { "My place" }, note.trim(), lat, lon, "star"))
+        save(list)
+    }
+
     /** Which navigation app to use: the owner's choice, else Google Maps, else Waze, else any maps app. */
     private fun navPkg(a: MainActivity): String? = when (Prefs.navApp) {
         "maps" -> "com.google.android.apps.maps".takeIf { Apps.canLaunch(a, it) }

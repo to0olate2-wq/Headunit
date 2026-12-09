@@ -118,8 +118,14 @@ class TileMapView(ctx: Context) : View(ctx) {
             return true
         }
         when (e.actionMasked) {
-            android.view.MotionEvent.ACTION_DOWN -> { downX = e.x; downY = e.y; dragging = false; scaling = false; parent?.requestDisallowInterceptTouchEvent(true) }
+            android.view.MotionEvent.ACTION_DOWN -> {
+                downX = e.x; downY = e.y; dragging = false; scaling = false; longFired = false
+                pressX = e.x; pressY = e.y
+                parent?.requestDisallowInterceptTouchEvent(true)
+                if (onLongPress != null) postDelayed(longPress, 600)
+            }
             android.view.MotionEvent.ACTION_POINTER_DOWN, android.view.MotionEvent.ACTION_POINTER_UP -> {
+                removeCallbacks(longPress)
                 // a finger came or went: carry on dragging from where the fingers are now (no jump)
                 val keep = if (e.actionMasked == android.view.MotionEvent.ACTION_POINTER_UP && e.actionIndex == 0) 1 else 0
                 if (keep < e.pointerCount) { downX = e.getX(keep); downY = e.getY(keep) }
@@ -127,7 +133,7 @@ class TileMapView(ctx: Context) : View(ctx) {
             android.view.MotionEvent.ACTION_MOVE -> {
                 if (scaling || e.pointerCount > 1) return true
                 val dx = e.x - downX; val dy = e.y - downY
-                if (!dragging && kotlin.math.hypot(dx, dy) > S.p(12f)) dragging = true
+                if (!dragging && kotlin.math.hypot(dx, dy) > S.p(12f)) { dragging = true; removeCallbacks(longPress) }
                 if (dragging && !lastCLat.isNaN() && lastWorld > 0) {
                     val nx = ux(lastCLon) - dx / lastWorld
                     val ny = (uy(lastCLat) - dy / lastWorld).coerceIn(0.0, 1.0)
@@ -139,8 +145,9 @@ class TileMapView(ctx: Context) : View(ctx) {
                 }
             }
             android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                removeCallbacks(longPress)
                 parent?.requestDisallowInterceptTouchEvent(false)
-                if (!dragging && !scaling) performClick()
+                if (!dragging && !scaling && !longFired) performClick()
                 scaling = false
             }
         }
@@ -148,6 +155,38 @@ class TileMapView(ctx: Context) : View(ctx) {
     }
 
     override fun performClick(): Boolean = super.performClick()
+
+    /** Press and hold on the map (not while dragging): the spot under the finger. */
+    var onLongPress: ((Double, Double) -> Unit)? = null
+    private var longFired = false
+    private var pressX = 0f
+    private var pressY = 0f
+    private val longPress = Runnable {
+        if (dragging || scaling) return@Runnable
+        val ll = screenToLatLon(pressX, pressY) ?: return@Runnable
+        longFired = true
+        performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+        onLongPress?.invoke(ll[0], ll[1])
+    }
+
+    // how the last frame was drawn, to turn a screen point back into a place
+    private val viewM = android.graphics.Matrix()
+    private val viewInv = android.graphics.Matrix()
+    private var viewOk = false
+    private var lastX0 = 0.0
+    private var lastY0 = 0.0
+
+    /** The place (lat, lon) shown at a point of the view, as last drawn (turned and tilted views too). */
+    fun screenToLatLon(x: Float, y: Float): DoubleArray? {
+        if (!viewOk || lastWorld <= 0) return null
+        val pt = floatArrayOf(x, y)
+        viewInv.mapPoints(pt)
+        val nx = (pt[0] + lastX0) / lastWorld
+        val ny = ((pt[1] + lastY0) / lastWorld).coerceIn(0.0, 1.0)
+        val la = Math.toDegrees(Math.atan(Math.sinh(PI * (1 - 2 * ny))))
+        val lo = ((nx * 360.0 - 180.0 + 540.0) % 360.0) - 180.0
+        return doubleArrayOf(la, lo)
+    }
 
     private val tilePaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -399,6 +438,11 @@ class TileMapView(ctx: Context) : View(ctx) {
             c.concat(tiltM)
         }
         if (rotate) c.rotate(-bearing, ax, ay)
+        // remember this frame's view, for screenToLatLon
+        if (tilted) viewM.set(tiltM) else viewM.reset()
+        if (rotate) viewM.preRotate(-bearing, ax, ay)
+        viewOk = viewM.invert(viewInv)
+        lastX0 = x0; lastY0 = y0
         /** Is a tile (centre cx, cy in world pixels, size sz) on screen? Returns its size on screen (0 = off). */
         fun onScreen(cx: Double, cy: Double, sz: Float): Float {
             if (!rotate) return 1f
