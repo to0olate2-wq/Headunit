@@ -10,6 +10,7 @@ import android.appwidget.AppWidgetProviderInfo
 import android.bluetooth.BluetoothManager
 import android.content.ComponentName
 import android.content.Intent
+import android.content.res.Resources
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Bitmap
@@ -889,6 +890,18 @@ open class MainActivity : Activity() {
         }
     }
 
+    /** What Android says about split screen here, for the diagnostics log (the unit's own split may work differently). */
+    private fun splitFacts(): String {
+        fun sysBool(name: String): String {
+            val id = Resources.getSystem().getIdentifier(name, "bool", "android")
+            return if (id == 0) "?" else try { if (Resources.getSystem().getBoolean(id)) "yes" else "no" } catch (_: Exception) { "?" }
+        }
+        val c = resources.configuration
+        return "multiWindow=${sysBool("config_supportsMultiWindow")} splitScreen=${sysBool("config_supportsSplitScreenMultiWindow")} " +
+            "freeform=${packageManager.hasSystemFeature(PackageManager.FEATURE_FREEFORM_WINDOW_MANAGEMENT)} " +
+            "sw=${c.smallestScreenWidthDp}dp density=${c.densityDpi} android=${Build.VERSION.SDK_INT}"
+    }
+
     private fun launchSplitApp(wanted: Intent? = null) {
         val pkg = wanted?.`package` ?: wanted?.component?.packageName ?: splitTarget()
             ?: run { Toast.makeText(this, "No maps app installed", Toast.LENGTH_SHORT).show(); return }
@@ -899,7 +912,7 @@ open class MainActivity : Activity() {
         try { startActivity(i) } catch (e: Exception) { Diag.log("split launch: ${e.message}") }
         handler.postDelayed({
             val ok = isInMultiWindowMode
-            Diag.log("split screen ${if (ok) "works" else "not available on this unit"}")
+            Diag.log("split screen ${if (ok) "works" else "not available on this unit"}; ${splitFacts()}")
             if (!ok) Toast.makeText(applicationContext, "This unit doesn't allow split screen — opened ${Apps.label(this, pkg)} full screen.", Toast.LENGTH_LONG).show()
         }, 2500)
     }
