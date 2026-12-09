@@ -36,6 +36,12 @@ jobs:
           set -o pipefail
           ./gradlew --no-daemon --stacktrace assembleRelease 2>&1 | tee build.log
 
+      - name: Robolectric Android jars (cached; their download sometimes fails)
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-android-all-v1
+
       - name: Offline map for the map pictures (GCC, cached)
         uses: actions/cache@v4
         with:
