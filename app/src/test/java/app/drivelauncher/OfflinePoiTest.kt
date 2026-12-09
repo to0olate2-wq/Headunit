@@ -71,6 +71,31 @@ class OfflinePoiTest {
         assertEquals(1, OfflinePoi.rankHits("بقالة", listOf(shop), 25.19, 55.27).size)
     }
 
+    @Test fun spellingProofNames() {
+        // same answers as norm_tokens in tools/build-poi-index.py
+        assertEquals(listOf("jm", "ml"), OfflinePoi.normTokens("Al Jimi Mall"))
+        assertEquals(listOf("jm", "ml"), OfflinePoi.normTokens("Al Jeemi mall"))
+        assertEquals(listOf("hl"), OfflinePoi.normTokens("Hilli"))
+        assertEquals(listOf("an", "ml"), OfflinePoi.normTokens("Al-Ain Mall"))
+        assertEquals(listOf("an", "ml"), OfflinePoi.normTokens("Alain mall"))
+        assertEquals(listOf("mhmd", "bn", "zd"), OfflinePoi.normTokens("Muhammad Bin Zaid"))
+        assertEquals(listOf("shk", "klf"), OfflinePoi.normTokens("Shaikh Khalifah"))
+        assertEquals(listOf("cf", "nr"), OfflinePoi.normTokens("Café Nero"))
+        assertEquals(listOf("جيمي", "مول"), OfflinePoi.normTokens("الجيمي مول"))
+        assertEquals(listOf("مستشفي", "عين"), OfflinePoi.normTokens("مستشفى العين"))
+        assertEquals("norm : (\"jm\" \"ml\"*)", OfflinePoi.normFtsQuery("al jeemi mall"))
+    }
+
+    @Test fun rankHitsFindsOtherSpellings() {
+        val jimi = Dest("Al Jimi Mall", "shop mall", 24.22, 55.72)
+        val other = Dest("Bawadi Mall", "shop mall", 24.10, 55.70)
+        // typed differently from the map: still found (after exact matches), the other mall not
+        val hits = OfflinePoi.rankHits("jeemi mal", listOf(other, jimi), 24.2, 55.7, listOf("", ""), listOf("bwd ml", "jm ml"))
+        assertEquals(listOf("Al Jimi Mall"), hits.map { it.name })
+        assertTrue(OfflinePoi.normMatches("mohamed bin zayed", "mhmd bn zd str"))
+        assertFalse(OfflinePoi.normMatches("jimi", "bwd ml"))
+    }
+
     @Test fun likeFallbackAlsoChecksTheArabicName() {
         val (where, args) = OfflinePoi.likeWhere("دبي مول", withAlt = true)
         assertEquals("(lower(name) LIKE ? OR alt LIKE ?) AND (lower(name) LIKE ? OR alt LIKE ?)", where)

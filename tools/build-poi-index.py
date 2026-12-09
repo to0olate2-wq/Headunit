@@ -13,6 +13,7 @@ The optional box keeps only features inside it, e.g. a UAE-only index:
   python3 build-poi-index.py gcc-states-latest.osm.pbf poi-uae.db 22.5 26.4 51.4 56.7
 """
 import math
+import re
 import sqlite3
 import struct
 import sys
@@ -26,6 +27,35 @@ PLACE_TAGS = ("place",)
 STREET = {"motorway", "trunk", "primary", "secondary", "tertiary", "unclassified",
           "residential", "living_street", "service", "motorway_link", "trunk_link",
           "primary_link", "secondary_link", "tertiary_link"}
+
+
+def norm_tokens(s: str) -> list:
+    """
+    Spelling-proof form of a name, so "Al Jeemi" finds "Al Jimi" and "Hilli" finds "Hili": no accents or
+    Arabic marks, no "al"/"el"/"the"/"ال", Latin words cut to their consonants (first letter kept,
+    kh/gh/dh/th/ph/ck/q made simple), doubled letters once. Same as OfflinePoi.normTokens in the app.
+    """
+    s = unicodedata.normalize("NFKD", s.lower())
+    s = "".join(ch for ch in s if unicodedata.category(ch) != "Mn")
+    s = s.replace("\u0629", "\u0647").replace("\u0649", "\u064a").replace("\u0640", "")
+    out = []
+    for t in re.findall(r"[^\W_]+", s):
+        if t in ("al", "el", "the", "\u0627\u0644"):
+            continue
+        if t.startswith("\u0627\u0644") and len(t) > 3:
+            t = t[2:]
+        elif (t.startswith("al") or t.startswith("el")) and len(t) > 4 and t.isascii():
+            t = t[2:]
+        if t.isascii() and t.isalpha():
+            if len(t) > 3 and t[-1] == "h" and t[-2] in "aeiou":
+                t = t[:-1]  # Khalifah = Khalifa
+            for a, b in (("kh", "k"), ("gh", "g"), ("dh", "d"), ("th", "t"), ("ph", "f"), ("ck", "k"), ("q", "k")):
+                t = t.replace(a, b)
+            t = t[0] + re.sub(r"[aeiouy]", "", t[1:])
+        t = re.sub(r"(.)\1+", r"\1", t)
+        if t:
+            out.append(t)
+    return out
 
 
 def latin(s: str) -> bool:
@@ -151,6 +181,27 @@ class Collect(osmium.SimpleHandler):
         self.add(w.tags, lat, lon)
 
 
+    def area(self, a):
+        """Places drawn as multipolygon relations (big malls, campuses, parks); closed ways are done in way()."""
+        if a.from_way():
+            return
+        t = a.tags
+        if not ("name" in t or "name:en" in t or "name:ar" in t):
+            return
+        kind, _ = kind_detail(t)
+        if kind is None or kind == "street":
+            return
+        pts = []
+        try:
+            for ring in a.outer_rings():
+                pts = [(nd.lat, nd.lon) for nd in ring if nd.location.valid()]
+                break
+        except osmium.InvalidLocationError:
+            return
+        if not pts:
+            return
+        self.add(t, sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
+
     def limit(self, w):
         """Roads with a posted speed limit, for the speed limit sign without internet."""
         t = w.tags
@@ -245,9 +296,11 @@ def main():
     db.execute("PRAGMA journal_mode=OFF")
     db.execute("PRAGMA synchronous=OFF")
     db.execute("CREATE TABLE poi(id INTEGER PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL,"
-               " detail TEXT NOT NULL DEFAULT '', lat REAL NOT NULL, lon REAL NOT NULL, alt TEXT NOT NULL DEFAULT '')")
-    db.executemany("INSERT INTO poi(name, kind, detail, lat, lon, alt) VALUES (?,?,?,?,?,?)", c.rows.values())
-    db.execute("CREATE VIRTUAL TABLE poi_fts USING fts5(name, alt, content='poi', content_rowid='id')")
+               " detail TEXT NOT NULL DEFAULT '', lat REAL NOT NULL, lon REAL NOT NULL, alt TEXT NOT NULL DEFAULT '',"
+               " norm TEXT NOT NULL DEFAULT '')")
+    db.executemany("INSERT INTO poi(name, kind, detail, lat, lon, alt, norm) VALUES (?,?,?,?,?,?,?)",
+                   ((*r, " ".join(norm_tokens(r[0] + " " + r[5]))) for r in c.rows.values()))
+    db.execute("CREATE VIRTUAL TABLE poi_fts USING fts5(name, alt, norm, content='poi', content_rowid='id')")
     db.execute("INSERT INTO poi_fts(poi_fts) VALUES ('rebuild')")
     db.execute("CREATE INDEX poi_kind ON poi(kind)")
     nlim = write_limits(db, c.limits, box)
@@ -260,6 +313,7 @@ def main():
         ("built", datetime.date.today().isoformat()),
         ("rows", str(len(c.rows))),
         ("limits", str(nlim)),
+        ("norm", "1"),
         ("lanes", str(nlane)),
     ])
     db.commit()

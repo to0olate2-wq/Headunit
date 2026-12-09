@@ -47,6 +47,10 @@ jobs:
           assert meta["format"] == "2"
           assert int(meta["rows"]) > 50000, "too few places"
           print("roads with speed limits:", meta.get("limits"))
+          for town, box in (("Al Ain", (24.05, 24.35, 55.55, 55.90)), ("Dubai", (25.0, 25.35, 55.1, 55.45))):
+              n = d.execute("SELECT count(*) FROM poi WHERE kind != 'street' AND lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?", box).fetchone()[0]
+              print(town, "places (not streets):", n)
+          print("spelling-proof:", d.execute("SELECT count(*) FROM poi_fts WHERE poi_fts MATCH ?", ('norm : ("jm" "ml"*)',)).fetchone()[0], "hits for jeemi mall")
           assert int(meta.get("limits", "0")) > 1000, "too few speed limits"
           for q in ("enoc*", "دبي*"):
               n = d.execute("SELECT count(*) FROM poi_fts WHERE poi_fts MATCH ?", (q,)).fetchone()[0]

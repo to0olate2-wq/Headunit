@@ -17,6 +17,8 @@ object PoiSearch {
     private var broken = false
     /** Index format 2 (tools/build-poi-index.py, Dec 2026) adds an Arabic name column `alt`. */
     private var hasAlt = false
+    /** Index with spelling-proof names (column norm, Dec 2026). */
+    private var hasNorm = false
     /** Nearby search box around the car: about ±55 km. */
     private const val NEAR_DEG = 0.5
 
@@ -55,6 +57,9 @@ object PoiSearch {
             }
             if (format != "1" && format != "2") throw java.io.IOException("not a search index")
             hasAlt = format == "2"
+            hasNorm = try {
+                d.rawQuery("SELECT value FROM meta WHERE key='norm'", null).use { it.moveToFirst() && it.getString(0) == "1" }
+            } catch (_: Exception) { false }
             db = d
             d
         } catch (e: Exception) {
@@ -126,13 +131,14 @@ object PoiSearch {
                 queryLike(d, q, rows, Double.NaN, Double.NaN)
             } catch (e2: Exception) { Diag.log("poi like: ${e2.message}") }
         }
-        return OfflinePoi.rankHits(q, rows.dests, lat, lon, rows.alts)
+        return OfflinePoi.rankHits(q, rows.dests, lat, lon, rows.alts, rows.norms)
     }
 
     /** Rows from one or more queries, each place once. */
     private class Rows {
         val dests = ArrayList<Dest>()
         val alts = ArrayList<String>()
+        val norms = ArrayList<String>()
         private val seen = HashSet<String>()
         fun read(c: android.database.Cursor) {
             c.use {
@@ -141,6 +147,7 @@ object PoiSearch {
                     if (!seen.add(d.name + "@" + d.lat + "," + d.lon)) continue
                     dests.add(d)
                     alts.add(if (it.columnCount > 4) it.getString(4).orEmpty() else "")
+                    norms.add(if (it.columnCount > 5) it.getString(5).orEmpty() else "")
                 }
             }
         }
@@ -153,10 +160,12 @@ object PoiSearch {
             listOf(lat - NEAR_DEG, lat + NEAR_DEG, lon - NEAR_DEG, lon + NEAR_DEG).map { it.toString() }
 
     private fun queryFts(d: SQLiteDatabase, q: String, rows: Rows, lat: Double, lon: Double) {
-        val m = OfflinePoi.ftsQuery(q)
-        if (m.isEmpty()) return
+        val m0 = OfflinePoi.ftsQuery(q)
+        if (m0.isEmpty()) return
+        val nq = if (hasNorm) OfflinePoi.normFtsQuery(q) else ""
+        val m = if (nq.isEmpty()) m0 else "($m0) OR ($nq)"
         val (near, nearArgs) = box("p.", lat, lon)
-        val alt = if (hasAlt) ", p.alt" else ""
+        val alt = if (hasAlt) ", p.alt" + (if (hasNorm) ", p.norm" else "") else ""
         rows.read(d.rawQuery(
             "SELECT p.name, p.detail, p.lat, p.lon$alt FROM poi_fts f JOIN poi p ON p.id = f.rowid" +
                 " WHERE poi_fts MATCH ?$near ORDER BY bm25(poi_fts) LIMIT ${OfflinePoi.MAX_ROWS}",
