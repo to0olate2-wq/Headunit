@@ -65,6 +65,10 @@ class NavPage(private val a: MainActivity, private val portrait: Boolean) {
     /** +, − and "back to me" while choosing where to go (drag the map to look around). */
     private val mapCtl = a.vbox(10f)
     private val recenter = IconBtn(a, Ic.LOCATE, 22f)
+    /** While guiding: zoom chosen by the person (buttons or two fingers) until this time, then automatic again. */
+    private var manualZoomUntil = 0L
+    /** "Re-center" pill while guiding with a zoom the person chose (like Google Maps). */
+    private val autoZoomBtn = a.hbox(8f)
     private val overviewBtn = IconBtn(a, Ic.ROUTE, 22f)
 
     private var preview: Dest? = null
@@ -93,6 +97,8 @@ class NavPage(private val a: MainActivity, private val portrait: Boolean) {
         map.background = null
         map.showParking = false
         map.pannable = true
+        map.pinchZoom = true
+        map.onUserZoom = { userZoomed() }
         map.zoom = 15
         map.onPanned = { recenter.showIf(true) }
         map.googleStyle = true
@@ -103,10 +109,20 @@ class NavPage(private val a: MainActivity, private val portrait: Boolean) {
             mapCtl.addView(b, lp(S.i(56), S.i(56)))
         }
         ctl(recenter, "Back to my position") { map.mode = 0; map.fixed = null; recenter.showIf(false) }
-        ctl(IconBtn(a, Ic.PLUS, 22f), "Zoom in") { map.zoom = map.zoom + 1 }
-        ctl(IconBtn(a, Ic.MINUS, 22f), "Zoom out") { map.zoom = map.zoom - 1 }
+        ctl(IconBtn(a, Ic.PLUS, 22f), "Zoom in") { map.zoom = map.zoom + 1; userZoomed() }
+        ctl(IconBtn(a, Ic.MINUS, 22f), "Zoom out") { map.zoom = map.zoom - 1; userZoomed() }
         recenter.showIf(false)
         view.addView(mapCtl, flp(WRAP, WRAP, Gravity.END or Gravity.BOTTOM).apply { setMargins(0, 0, S.i(14), S.i(14)) })
+        autoZoomBtn.apply {
+            gravity = Gravity.CENTER
+            background = roundBg(C.FLOAT, 26f, C.BORDER); pad(20f, 0f); isClickable = true
+            addView(IconBtn(a, Ic.LOCATE, 22f).apply { fg = C.accent; isClickable = false; isFocusable = false }, lp(S.i(30), S.i(30)))
+            addView(a.label(16f, C.TEXT, F.semibold).apply { text = "Re-center" }, lp(WRAP, WRAP))
+            contentDescription = "Back to automatic zoom"
+            setOnClickListener { manualZoomUntil = 0L; showIf(false); update() }
+            showIf(false)
+        }
+        view.addView(autoZoomBtn, flp(WRAP, S.i(52), Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM).apply { setMargins(0, 0, 0, S.i(16)) })
 
         // ---- planning panel
         panel.background = cardBg(C.FLOAT)
@@ -367,7 +383,10 @@ class NavPage(private val a: MainActivity, private val portrait: Boolean) {
     fun update() {
         val driving = Guide.active
         panel.showIf(!driving)
-        mapCtl.showIf(!driving)
+        // zoom buttons stay while guiding (Google: pinch); "back to my position" only when not guiding
+        mapCtl.showIf(true)
+        if (driving) recenter.showIf(false)
+        if (!driving) autoZoomBtn.showIf(false)
         map.pannable = !driving
         turnBox.showIf(driving)
         if (!driving) { thenBox.showIf(false); laneBar.showIf(false); shownLanes = null }
@@ -457,12 +476,22 @@ class NavPage(private val a: MainActivity, private val portrait: Boolean) {
         else {
             map.mode = 0; map.headingUp = true; map.tilt = if (Prefs.mapTilt) 45f else 0f; map.carAt = if (portrait) 0.72f else 0.75f
             // like Google Maps: smoothly farther out at speed, closer in as a turn comes up
-            map.zoomTarget = navZoom(Gps.speedKmh, Guide.toNext)
+            val auto = navZoom(Gps.speedKmh, Guide.toNext)
+            val manual = android.os.SystemClock.elapsedRealtime() < manualZoomUntil
+            if (!manual) map.zoomTarget = auto
+            autoZoomBtn.showIf(manual)
         }
         map.invalidate()
     }
 
     private fun Float.roundToIntSafe() = if (isNaN() || this < 0f) 0 else Math.round(this)
+
+    /** The person zoomed: while guiding keep their zoom for 20 s after the last touch (then automatic again). */
+    private fun userZoomed() {
+        if (!Guide.active) return
+        manualZoomUntil = android.os.SystemClock.elapsedRealtime() + 20_000
+        autoZoomBtn.showIf(true)
+    }
 
     private var zSpeed = Float.NaN
 

@@ -52,6 +52,12 @@ class OfflineMapShotsTest {
         println("offline shots: pending tiles ${TileMapView.pendingTiles()} drawn=${m?.lastDrawn} ${m?.lastInfo} shown=${m?.isShown} size=${m?.width}x${m?.height}")
     }
 
+    private fun findByDesc(v: android.view.View, desc: String): android.view.View? {
+        if (v.contentDescription == desc && v.isShown) return v
+        if (v is android.view.ViewGroup) for (i in 0 until v.childCount) findByDesc(v.getChildAt(i), desc)?.let { return it }
+        return null
+    }
+
     private fun findMap(v: android.view.View): TileMapView? {
         if (v is TileMapView && v.isShown) return v
         if (v is android.view.ViewGroup) for (i in 0 until v.childCount) findMap(v.getChildAt(i))?.let { return it }
@@ -116,6 +122,15 @@ class OfflineMapShotsTest {
                 Lanes.Lane(listOf("through", "right"), true), Lanes.Lane(listOf("right"), true))
             settle(act); save(act, "$name-offline-$theme-guide")
             Lanes.forTest = null
+            // zoom in twice while guiding: the zoom stays (no automatic zoom fighting it) and Re-center shows
+            val m = findMap(act.window.decorView)!!
+            val before = m.zoomTarget
+            val plus = findByDesc(act.window.decorView, "Zoom in")!!
+            plus.performClick(); plus.performClick(); idle()
+            settle(act)
+            org.junit.Assert.assertTrue("zoom kept: ${m.zoomTarget} > $before", m.zoomTarget > before + 1.0f)
+            org.junit.Assert.assertTrue("Re-center shown", findByDesc(act.window.decorView, "Back to automatic zoom")?.isShown == true)
+            save(act, "$name-offline-$theme-guide-zoomed")
             Guide.stop()
         }
     }

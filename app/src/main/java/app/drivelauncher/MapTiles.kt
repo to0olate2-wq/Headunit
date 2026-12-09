@@ -85,11 +85,47 @@ class TileMapView(ctx: Context) : View(ctx) {
     private var downY = 0f
     private var dragging = false
 
+    /** Two-finger pinch zooms (also while guiding, when the map can't be dragged). Off by default. */
+    var pinchZoom = false
+    /** Called when the person zooms with two fingers. */
+    var onUserZoom: (() -> Unit)? = null
+    private var scaling = false
+    private val scaler = android.view.ScaleGestureDetector(ctx, object : android.view.ScaleGestureDetector.SimpleOnScaleGestureListener() {
+        override fun onScaleBegin(d: android.view.ScaleGestureDetector): Boolean { scaling = true; return true }
+        override fun onScale(d: android.view.ScaleGestureDetector): Boolean {
+            val dz = (kotlin.math.ln(d.scaleFactor.toDouble()) / kotlin.math.ln(2.0)).toFloat()
+            if (dz.isFinite() && dz != 0f) {
+                zoomTarget += dz
+                zoomNow = zoomTarget // follow the fingers at once, no glide
+                onUserZoom?.invoke()
+            }
+            return true
+        }
+    })
+
     override fun onTouchEvent(e: android.view.MotionEvent): Boolean {
-        if (!pannable) return super.onTouchEvent(e)
+        if (pinchZoom) scaler.onTouchEvent(e)
+        if (!pannable) {
+            if (!pinchZoom) return super.onTouchEvent(e)
+            when (e.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> { scaling = false; parent?.requestDisallowInterceptTouchEvent(true) }
+                android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                    parent?.requestDisallowInterceptTouchEvent(false)
+                    if (!scaling) performClick()
+                    scaling = false
+                }
+            }
+            return true
+        }
         when (e.actionMasked) {
-            android.view.MotionEvent.ACTION_DOWN -> { downX = e.x; downY = e.y; dragging = false; parent?.requestDisallowInterceptTouchEvent(true) }
+            android.view.MotionEvent.ACTION_DOWN -> { downX = e.x; downY = e.y; dragging = false; scaling = false; parent?.requestDisallowInterceptTouchEvent(true) }
+            android.view.MotionEvent.ACTION_POINTER_DOWN, android.view.MotionEvent.ACTION_POINTER_UP -> {
+                // a finger came or went: carry on dragging from where the fingers are now (no jump)
+                val keep = if (e.actionMasked == android.view.MotionEvent.ACTION_POINTER_UP && e.actionIndex == 0) 1 else 0
+                if (keep < e.pointerCount) { downX = e.getX(keep); downY = e.getY(keep) }
+            }
             android.view.MotionEvent.ACTION_MOVE -> {
+                if (scaling || e.pointerCount > 1) return true
                 val dx = e.x - downX; val dy = e.y - downY
                 if (!dragging && kotlin.math.hypot(dx, dy) > S.p(12f)) dragging = true
                 if (dragging && !lastCLat.isNaN() && lastWorld > 0) {
@@ -104,7 +140,8 @@ class TileMapView(ctx: Context) : View(ctx) {
             }
             android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
                 parent?.requestDisallowInterceptTouchEvent(false)
-                if (!dragging) performClick()
+                if (!dragging && !scaling) performClick()
+                scaling = false
             }
         }
         return true
